@@ -61,19 +61,34 @@ tr.sum td{font-weight:700;border-top:2px solid var(--soft)}
 .neg{color:var(--bad);font-weight:700}
 i.k{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:7px;vertical-align:-1px}
 td button{min-height:40px;padding:4px 8px;font-size:15px;color:var(--ink)}
+#hero{background:linear-gradient(150deg,#1b57b0,#0f3d80);color:#fff;border:0;padding:16px;text-align:center}
+#hero .ring{width:190px;height:190px;margin:0 auto 6px}#hero .ring text{fill:#fff}#hero .ring .bg{stroke:#ffffff38}
+#hero.bad{background:linear-gradient(150deg,#a32a22,#6d1914)}#hero p{margin:0;font-size:18px;font-weight:600}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.four .card{margin:0;padding:12px}.four small{display:block}.four b{font-size:21px}
+#go{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+#go button{min-height:84px;text-align:left;padding:12px;border-radius:14px}#go button.main{grid-column:1/-1;min-height:60px;text-align:center;font-size:19px}
+#go small{display:block;font-weight:400}
+button.red{color:var(--bad);border-color:var(--bad);width:100%}
 tr.now td{background:var(--in)}
 </style>
 </head>
 <body>
 <header><div class="nav"><button id="prev" aria-label="Month before">‹</button><h1 id="month" aria-live="polite"></h1><button id="next" aria-label="Next month">›</button></div></header>
 <main>
-<section id="t-log">
+<section id="t-home">
+<div class="card" id="hero"></div>
+<div class="four" id="four"></div>
+<div id="go"><button class="main" data-go="log">+ Add income or payment</button><button data-go="sum">Summary<small>Where the money goes</small></button><button data-go="year">Year<small>All 12 months</small></button><button data-go="loans">Loans<small>What is left to pay</small></button><button data-go="more">Backup and settings<small id="bk"></small></button></div>
+</section>
+<section id="t-log" hidden>
 <div class="card" id="lock" hidden><p id="locktext"></p><button id="unlock"></button></div>
 <div class="card saved" id="savedCard"><span id="savedLabel">Saved this month</span><b id="saved"></b><div class="bar" id="barbox"><i id="bar"></i></div><span id="target"></span></div>
 <div class="card"><div class="tot"><span>Income</span><strong id="inc"></strong></div><div class="tot"><span>Paid</span><strong id="paid"></strong></div></div>
 <div class="card" id="g-in"><h2>Money in</h2></div>
 <div class="card" id="g-out"><h2>Money paid</h2></div>
 <div class="card" id="g-fund"><h2>Safety fund</h2></div>
+<div class="card" id="clearCard"><button class="red" id="clear"></button><button id="undo" style="width:100%" hidden></button></div>
 </section>
 <section id="t-sum" hidden>
 <div class="card"><h2>Where the money went</h2><div id="where"></div></div>
@@ -94,10 +109,11 @@ tr.now td{background:var(--in)}
 <div class="card"><h2>Send to my Claude sheet</h2><p><small>Only if you still use the online sheet: copy the month, then paste it in your Claude chat.</small></p><button id="copy" style="width:100%">Copy this month</button></div>
 </section>
 </main>
-<nav id="tabs"><div role="tablist"><button role="tab" data-t="log">Log</button><button role="tab" data-t="sum">Summary</button><button role="tab" data-t="year">Year</button><button role="tab" data-t="loans">Loans</button><button role="tab" data-t="more">More</button></div></nav>
+<nav id="tabs"><div role="tablist"><button role="tab" data-t="home">Home</button><button role="tab" data-t="log">Log</button><button role="tab" data-t="sum">Summary</button><button role="tab" data-t="year">Year</button><button role="tab" data-t="loans">Loans</button></div></nav>
 <div id="msg" role="status" hidden></div>
 <dialog id="dlg"><form method="dialog"><h2 id="dt" style="margin:0 0 6px;font-size:19px"></h2><p id="dp"></p><input id="di" class="amt" inputmode="decimal" autocomplete="off" aria-labelledby="dt"><textarea id="da" rows="6" aria-labelledby="dt"></textarea><div class="btns"><button value="no" formnovalidate>Cancel</button><button class="main" id="dok" value="ok"></button></div></form></dialog>
 <script>
+history.scrollRestoration='manual';
 const KEY='moneylog',BASE={rate:3.6725,target:45,goal:50000};
 const ITEMS=[['salary','Salary','AED','in'],['extra','Extra income','AED','in'],['credit','Credit payment','AED','out'],['fwife',"Father's wife",'USD','out'],['rent','My family: rent and bills','USD','out'],['wbills','My family: other','USD','out'],['mbills','Mother: bills','USD','out'],['mmed','Mother: medical','USD','out'],['mother','Mother: other','USD','out'],['emerg','Family emergency','USD','out'],['loan','Loan','USD','out'],['father',"Father's money",'AED','out'],['other','Other','AED','out'],['fund','Put aside','AED','fund']];
 const $=i=>document.getElementById(i),fmt=n=>(Math.sign(n)*Math.round(Math.abs(n))||0).toLocaleString('en-US');
@@ -106,7 +122,7 @@ const nice=k=>new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'long',y
 let db={months:{},names:{},owe:{},open:{},lim:{},set:{},backup:null};
 try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const S=k=>db.set[k]??BASE[k];
-let cur=ym(new Date()),tab='log';
+let cur=ym(new Date()),tab='home',undo=null;
 const name=i=>db.names[i[0]]||i[1];
 function store(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){say('Could not save on this phone');return false}}
 let t;function say(s){$('msg').textContent=s;$('msg').hidden=false;clearTimeout(t);t=setTimeout(()=>$('msg').hidden=true,2600)}
@@ -168,14 +184,24 @@ function ring(parts,big,small,desc){const N='http://www.w3.org/2000/svg',v=docum
 const diff=(a,b)=>Math.round(Math.abs(a-b))?(a>b?'+':'−')+fmt(Math.abs(a-b)):'0';
 const key=(c,x)=>{const s=el('span'),k=el('i',null,'k');k.style.background='var('+c+')';s.append(k,x);return s};
 function drawTabs(){
- for(const b of document.querySelectorAll('#tabs button')){const o=b.dataset.t==tab;b.setAttribute('aria-selected',o);$('t-'+b.dataset.t).hidden=!o}
+ for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t==tab);
+ for(const x of ['home','log','sum','year','loans','more'])$('t-'+x).hidden=x!=tab;
  if(tab=='year')$('month').textContent=cur.slice(0,4);
  const [inc,out]=sums(cur),last=shift(cur,-1),empty=x=>el('p',x);
+ const has=Object.values(db.months[cur]||{}).some(v=>v),back=undo&&undo.k==cur&&!has;
+ $('clear').textContent='Clear '+nice(cur);$('clear').hidden=!has;$('undo').textContent='Undo: bring back '+nice(cur);$('undo').hidden=!back;$('clearCard').hidden=locked()||!(has||back);
+ if(tab=='home'){
+  const s=inc-out,g=inc*S('target')/100,d=g>0?Math.max(0,Math.min(1,s/g)):0,H=$('hero');H.className='card'+(s<0?' bad':'');
+  const v=ring([[d,'--h'],[1-d,null]],fmt(Math.abs(s)),s<0?'Overspent (AED)':'Saved (AED)',fmt(s)+' AED saved in '+nice(cur));v.style.setProperty('--h','#7fe0a5');
+  H.replaceChildren(v,el('p',!inc&&!out?'Nothing typed yet for '+nice(cur):s<0?'You paid more than your income':!inc?'Type your salary to see your target':s>=g?'Well done, '+S('target')+'% target reached!':fmt(g-s)+' AED to go to your '+S('target')+'% target'));
+  let owe=0,f=0;for(const i of DEBTS){let p=0;for(const k in db.months)p+=get(k,i[0])||0;owe+=Math.max(0,(db.owe[i[0]]||0)-p)*(i[2]=='USD'?S('rate'):1)}for(const k in db.months)f+=db.months[k].fund||0;
+  $('four').replaceChildren(...[['Income',inc],['Paid',out],['Loans left',owe],['Safety fund',f]].map(([a,b])=>{const c=el('div',null,'card');c.append(el('small',a+' (AED)'),el('b',fmt(b)));return c}));
+  $('bk').textContent=!db.backup?'No backup yet':Date.now()-db.backup>30*864e5?'Time for a new backup':'Backup is recent'}
  if(tab=='sum'){
   const g=GROUPS.map((x,n)=>[gname(x),aed(cur,x),'--c'+n]).filter(x=>x[1]>0),top=[...g].sort((a,b)=>b[1]-a[1]);
   $('where').replaceChildren(...(out?[el('p','Most went to '+top[0][0]+': '+fmt(top[0][1])+' AED'),ring(g.map(x=>[x[1],x[2]]),fmt(out),'Paid (AED)','Ring of payments, listed in the table below'),table(['Goes to','AED','Of paid'],[...top.map(x=>[key(x[2],x[0]),x[1],Math.round(x[1]/out*100)+'%']),['Total',out,'100%']],1)]:[empty('Nothing paid yet in '+nice(cur)+'.')]));
   const L=LINES.filter(l=>db.lim[l[0]]!=null).map(l=>{const m=db.lim[l[0]]*(by(l[0])[2]=='USD'?S('rate'):1),p=aed(cur,l);return[lname(l),p,m,m-p]}),lp=L.reduce((n,x)=>n+x[1],0),lm=L.reduce((n,x)=>n+x[2],0),over=L.filter(x=>Math.round(x[3])<0);
-  $('limits').replaceChildren(...(L.length?[ring(lp>=lm?[[1,'--c1']]:[[lp,'--c1'],[lm-lp,'--c0']],fmt(Math.abs(lm-lp)),lp>lm?'Over (AED)':'Left (AED)','Paid '+fmt(lp)+' of '+fmt(lm)+' AED'),...(over.length?[el('p','Over the limit: '+over.map(x=>x[0]+' by '+fmt(-x[3])).join(', '),'neg')]:[]),table(['AED','Paid','Limit','Left'],[...L,['Total',lp,lm,lm-lp]],1)]:[empty('No limits set yet. Set them under More.')]));
+  $('limits').replaceChildren(...(L.length?[ring(lp>=lm?[[1,'--c1']]:[[lp,'--c1'],[lm-lp,'--c0']],fmt(Math.abs(lm-lp)),lp>lm?'Over (AED)':'Left (AED)','Paid '+fmt(lp)+' of '+fmt(lm)+' AED'),...(over.length?[el('p','Over the limit: '+over.map(x=>x[0]+' by '+fmt(-x[3])).join(', '),'neg')]:[]),table(['AED','Paid','Limit','Left'],[...L,['Total',lp,lm,lm-lp]],1)]:[empty('No limits set yet. Set them on Home, under Backup and settings.')]));
   const V=LINES.map(l=>[lname(l),aed(cur,l),aed(last,l)]).filter(x=>x[1]||x[2]).map(x=>[...x,diff(x[1],x[2])]),lo=sums(last)[1],sh=k=>new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short'});
   $('versus').replaceChildren(V.length?table(['AED',sh(cur),sh(last),'Change'],[...V,['Total',out,lo,diff(out,lo)]],1):empty('Nothing to compare yet.'));
   let f=0;for(const k in db.months)f+=db.months[k].fund||0;const go=S('goal');
@@ -193,6 +219,9 @@ function drawTabs(){
 }
 function show(t){if(document.activeElement)document.activeElement.blur();tab=t;draw();scrollTo(0,0)}
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>show(b.dataset.t);
+for(const b of document.querySelectorAll('#go button'))b.onclick=()=>show(b.dataset.go);
+$('clear').onclick=async()=>{const k=cur;if(!await ask({title:'Clear '+nice(k)+'?',text:'This empties only '+nice(k)+', also its loan payments and safety fund. Other months stay.',ok:'Clear'}))return;undo={k,m:db.months[k]};delete db.months[k];if(store())say(nice(k)+' is cleared');draw()};
+$('undo').onclick=()=>{db.months[undo.k]=undo.m;undo=null;if(store())say('It is back');draw()};
 function setting(box,id,text,read,write){const n=el('div');n.style.margin='8px 0';const l=el('label',text),e=el('input',null,'amt');l.htmlFor=e.id=id;e.inputMode='decimal';e.autocomplete='off';const f=()=>{const v=read();e.value=v==null?'':v.toLocaleString('en-US',{maximumFractionDigits:4});l.textContent=typeof text=='function'?text():text};e.onchange=()=>{const v=num(e.value);if(Number.isNaN(v)||write(v)===false)say('Please check that number');else if(store())say('Saved');fill();draw()};n.append(l,e);$(box).append(n);return f}
 const fills=[['target','Savings target (% of income)',v=>v<=100],['goal','Safety fund goal (AED)',v=>v>0],['rate','AED for 1 USD',v=>v>0]].map(([k,x,ok])=>setting('sets','x-'+k,x,()=>S(k),v=>{if(v===null)delete db.set[k];else if(ok(v))db.set[k]=v;else return false}));
 for(const l of LINES)if(l[0]!='loan'&&l[0]!='father')fills.push(setting('lims','l-'+l[0],()=>lname(l)+' ('+by(l[0])[2]+')',()=>db.lim[l[0]],v=>{if(v===null)delete db.lim[l[0]];else db.lim[l[0]]=v}));
