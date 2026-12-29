@@ -108,7 +108,7 @@ tr.now td{background:var(--in)}
 <div id="syncOff"><p><small>Your numbers are kept in a private project on your own GitHub. Do this once on each device, with the same key.</small></p><ol style="padding-left:22px;margin:6px 0"><li><a id="mkrepo" target="_blank" rel="noopener">Make the private project</a></li><li><a id="mkkey" target="_blank" rel="noopener">Make the key</a></li><li><label for="key">Paste the key here</label></li></ol><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="main" id="connect" style="width:100%;margin-top:8px">Connect this device</button></div>
 <div id="syncOn" class="btns" hidden><button id="syncNow">Update now</button><button id="disconnect">Disconnect this device</button></div></div>
 <div class="card"><h2>Backup</h2><p><small>Copy a backup and keep it somewhere safe, such as a message to yourself.</small></p><div class="btns"><button class="main" id="backup">Copy full backup</button><button id="restore">Put back a backup</button></div><p><small id="last"></small></p></div>
-<div class="card"><h2>Excel file</h2><p><small>Saves all your months in one file that opens in Excel or Google Sheets.</small></p><button id="excel" style="width:100%">Save Excel file</button></div>
+<div class="card"><h2>Excel file</h2><p><small>Saves the full file with Log, Summary, Loans and charts. It shows the month you have open here.</small></p><button id="excel" style="width:100%">Save Excel file</button></div>
 <div class="card"><h2>My targets and limits</h2><div id="sets"></div><p><small>Monthly limits. Leave empty for no limit.</small></p><div id="lims"></div></div>
 <div class="card"><details><summary>Change the names</summary><div id="names"></div></details></div>
 <div class="card"><h2>Send to my Claude sheet</h2><p><small>Only if you still use the Claude sheet: copy the month, then paste it in your Claude chat.</small></p><button id="copy" style="width:100%">Copy this month</button></div>
@@ -236,10 +236,68 @@ function setting(box,id,text,read,write){const n=el('div');n.style.margin='8px 0
 const fills=[['target','Savings target (% of income)',v=>v<=100],['goal','Safety fund goal (AED)',v=>v>0],['rate','AED for 1 USD',v=>v>0]].map(([k,x,ok])=>setting('sets','x-'+k,x,()=>S(k),v=>{if(v===null)delete db.set[k];else if(ok(v))db.set[k]=v;else return false}));
 for(const l of LINES)if(l[0]!='loan'&&l[0]!='father')fills.push(setting('lims','l-'+l[0],()=>lname(l)+' ('+by(l[0])[2]+')',()=>db.lim[l[0]],v=>{if(v===null)delete db.lim[l[0]];else db.lim[l[0]]=v}));
 function fill(){fills.forEach(f=>f())}
-$('excel').onclick=()=>{const ks=Object.keys(db.months).filter(k=>Object.keys(db.months[k]).length).sort();if(!ks.length)return say('Nothing typed yet');
- const q=x=>'"'+String(x).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',r2=n=>Math.round(n*100)/100;
- const L=[['Month',...ITEMS.map(i=>name(i)+' ('+i[2]+')'),'Total income (AED)','Total paid (AED)','Left over (AED)'].map(q).join(','),...ks.map(k=>{const[a,b]=sums(k);return[k,...ITEMS.map(i=>get(k,i[0])??''),r2(a),r2(b),r2(a-b)].join(',')})];
- const u=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'})),x=el('a');x.href=u;x.download='money-log-'+ym(new Date())+'.csv';x.click();setTimeout(()=>URL.revokeObjectURL(u),5000);say('File saved in your Downloads')};
+// ---- the Excel file: an empty workbook is filled in, worked out here, and saved
+const serial=(y,m,d)=>Math.round(Date.UTC(y,m-1,d)/864e5)+25569,fromSerial=n=>new Date((Math.floor(n)-25569)*864e5);
+const colNo=c=>[...c].reduce((n,x)=>n*26+x.charCodeAt(0)-64,0),colName=n=>n>26?colName((n-1)/26|0)+colName((n-1)%26+1):String.fromCharCode(64+n);
+// works out the formulas used in the workbook, so numbers also show before Excel recalculates
+function calculator(books){const memo={},E=x=>{throw{xl:x}};
+ const cell=(sh,a)=>{const id=sh+'!'+a;if(id in memo){if(memo[id]===E)throw Error('loop at '+id);return memo[id]}const c=books[sh][a];if(!c)return null;if(c.f==null)return memo[id]=c.v??null;memo[id]=E;let v;try{v=run(c.f,sh);if(Array.isArray(v))v=v[0][0];if(v===null)v=0}catch(e){if(!e||!e.xl)throw e;v={err:e.xl}}return memo[id]=v};
+ const get1=(sh,a)=>{const v=cell(sh,a);if(v&&v.err)E(v.err);return v};
+ const nu=v=>{if(Array.isArray(v))v=v[0][0];if(v===null)return 0;if(typeof v=='number')return v;if(typeof v=='boolean')return+v;if(v!==''&&!isNaN(v))return+v;E('#VALUE!')},tx=v=>v===null?'':typeof v=='boolean'?String(v).toUpperCase():String(v),bo=v=>typeof v=='string'?E('#VALUE!'):!!v;
+ const list=v=>Array.isArray(v)?v.flat():[v],nums=a=>a.flatMap(v=>Array.isArray(v)?v.flat().filter(x=>typeof x=='number'):[nu(v)]);
+ const rank=v=>typeof v=='number'?0:typeof v=='string'?1:2,cmp=(a,b)=>{if(a===null)a=typeof b=='string'?'':typeof b=='boolean'?false:0;if(b===null)b=typeof a=='string'?'':typeof a=='boolean'?false:0;if(rank(a)!=rank(b))return rank(a)-rank(b);if(typeof a=='string'){a=a.toLowerCase();b=b.toLowerCase()}return a<b?-1:a>b?1:0};
+ const rnd=(x,n)=>{const p=10**n;return Math.sign(x)*Math.round(+(Math.abs(x)*p).toPrecision(15))/p},MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+ const F={SUM:a=>nums(a).reduce((x,y)=>x+y,0),COUNT:a=>a.flatMap(list).filter(x=>typeof x=='number').length,MAX:a=>Math.max(...nums(a),...(nums(a).length?[]:[0])),MIN:a=>Math.min(...nums(a),...(nums(a).length?[]:[0])),ROUND:a=>rnd(nu(a[0]),nu(a[1])),
+  ROUNDUP:a=>{const p=10**nu(a[1]),x=nu(a[0]);return Math.sign(x)*Math.ceil(+(Math.abs(x)*p).toPrecision(15))/p},INT:a=>Math.floor(nu(a[0])),N:a=>typeof a[0]=='number'?a[0]:0,ISNUMBER:a=>typeof a[0]=='number',REPT:a=>tx(a[0]).repeat(Math.max(0,Math.floor(nu(a[1])))),UPPER:a=>tx(a[0]).toUpperCase(),
+  TODAY:()=>{const d=new Date();return serial(d.getFullYear(),d.getMonth()+1,d.getDate())},YEAR:a=>fromSerial(nu(a[0])).getUTCFullYear(),MONTH:a=>fromSerial(nu(a[0])).getUTCMonth()+1,DATE:a=>serial(nu(a[0]),nu(a[1]),nu(a[2])),
+  EDATE:a=>{const d=fromSerial(nu(a[0])),y=d.getUTCFullYear(),m=d.getUTCMonth()+nu(a[1]);return serial(y,m+1,Math.min(d.getUTCDate(),new Date(Date.UTC(y,m+1,0)).getUTCDate()))},
+  SUMIFS:a=>{const c=list(a[1]);return list(a[0]).reduce((n,v,i)=>n+(typeof v=='number'&&c[i]!==null&&cmp(c[i],a[2])==0?v:0),0)},
+  TEXT:a=>{const v=nu(a[0]),d=fromSerial(v);return a[1]=='#,##0'?fmt(v):a[1]=='mmm'?MON[d.getUTCMonth()].slice(0,3):a[1]=='mmmm yyyy'?MON[d.getUTCMonth()]+' '+d.getUTCFullYear():E('#VALUE!')},
+  MATCH:a=>{const l=list(a[1]);let r=-1;if(a.length>2&&nu(a[2])==0)r=l.findIndex(x=>x!==null&&cmp(x,a[0])==0);else l.forEach((x,i)=>{if(typeof x=='number'&&x<=a[0])r=i});return r<0?E('#N/A'):r+1},INDEX:a=>list(a[0])[nu(a[1])-1]};
+ function run(src,sh){const T=src.match(/"(?:[^"]|"")*"|'[^']+'!|\$?[A-Z]{1,2}\$?\d+|\d+\.?\d*(?:E[+-]?\d+)?|[A-Z]+(?=\()|<>|<=|>=|[-+*/&=<>(),:%]/g);let i=0;
+  let off=0;const skip=()=>off>0;
+  const ev=()=>{let a=cat();while(['=','<>','<','>','<=','>='].includes(T[i])){const o=T[i++],b=cat();if(!skip()){const c=cmp(a,b);a=o=='='?c==0:o=='<>'?c!=0:o=='<'?c<0:o=='>'?c>0:o=='<='?c<=0:c>=0}}return a};
+  const cat=()=>{let a=add();while(T[i]=='&'){i++;const b=add();if(!skip())a=tx(a)+tx(b)}return a};
+  const add=()=>{let a=mul();while(T[i]=='+'||T[i]=='-'){const o=T[i++],b=mul();if(!skip())a=o=='+'?nu(a)+nu(b):nu(a)-nu(b)}return a};
+  const mul=()=>{let a=un();while(T[i]=='*'||T[i]=='/'){const o=T[i++],b=un();if(!skip()){if(o=='/'&&nu(b)==0)E('#DIV/0!');a=o=='*'?nu(a)*nu(b):nu(a)/nu(b)}}return a};
+  const un=()=>{if(T[i]=='-'){i++;const v=un();return skip()?0:-nu(v)}if(T[i]=='+'){i++;return un()}return at()};
+  const dead=()=>{off++;try{ev()}finally{off--}};
+  const at=()=>{const t=T[i++];if(t=='('){const v=ev();i++;return v}if(t[0]=='"')return t.slice(1,-1).replace(/""/g,'"');if(/^\d/.test(t))return+t;
+   if(T[i]=='('&&/^[A-Z]+$/.test(t)){i++;
+    if(t=='IF'){const c=ev(),k=skip()?false:bo(c);let v=false;i++;if(k)v=ev();else dead();if(T[i]==','){i++;if(k||skip())dead();else v=ev()}i++;return v}
+    if(t=='IFERROR'){let v,bad=false;const s=i;if(skip())dead();else try{v=ev()}catch(e){if(!e.xl)throw e;bad=true;i=s;off=0;dead()}i++;if(bad)v=ev();else dead();i++;return v}
+    const a=[];while(T[i]!=')'){a.push(ev());if(T[i]==',')i++}i++;if(skip())return 0;if(t=='AND')return a.every(bo);if(t=='OR')return a.some(bo);if(!F[t])throw Error('no '+t);return F[t](a)}
+   let s=sh,r=t;if(t[0]=="'"){s=t.slice(1,-2);r=T[i++]}r=r.replace(/\$/g,'');if(T[i]==':'){i++;const q=T[i++].replace(/\$/g,'');if(skip())return 0;const[,c1,r1]=r.match(/([A-Z]+)(\d+)/),[,c2,r2]=q.match(/([A-Z]+)(\d+)/),o=[];for(let y=+r1;y<=+r2;y++){const l=[];for(let x=colNo(c1);x<=colNo(c2);x++)l.push(get1(s,colName(x)+y));o.push(l)}return o}
+   return skip()?0:get1(s,r)};
+  const v=ev();if(i!=T.length)throw Error('formula '+src);return v}
+ return cell}
+const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[n]=c>>>0}return b=>{let c=~0;for(const x of b)c=t[(c^x)&255]^c>>>8;return~c>>>0}})();
+function zip(files){const parts=[],dir=[];let at=0,dl=0;for(const n in files){const nm=new TextEncoder().encode(n),d=new TextEncoder().encode(files[n]),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46)),k=CRC(d);
+  h.setUint32(0,0x04034b50,1);c.setUint32(0,0x02014b50,1);c.setUint16(4,20,1);for(const[v,o]of[[h,4],[c,6]]){v.setUint16(o,20,1);v.setUint16(o+2,0x800,1);v.setUint16(o+8,0x21,1);v.setUint32(o+10,k,1);v.setUint32(o+14,d.length,1);v.setUint32(o+18,d.length,1);v.setUint16(o+22,nm.length,1)}c.setUint32(42,at,1);
+  parts.push(h,nm,d);dir.push(c,nm);at+=30+nm.length+d.length;dl+=46+nm.length}
+ const e=new DataView(new ArrayBuffer(22)),n=dir.length/2;e.setUint32(0,0x06054b50,1);e.setUint16(8,n,1);e.setUint16(10,n,1);e.setUint32(12,dl,1);e.setUint32(16,at,1);return new Blob([...parts,...dir,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const esc=x=>String(x).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),SHEETS={Log:1,Summary:2,Loans:3,Calc:4,CalcLoans:5};
+function workbook(files){files={...files};const used=Object.keys(db.months).filter(k=>Object.keys(db.months[k]).length).sort();
+ let first=used[0]||cur;const end=used[used.length-1]||cur;if(cur<first)first=cur;if(shift(first,23)<(end>cur?end:cur))first=shift(end>cur?end:cur,-23);
+ const before=id=>used.filter(k=>k<first).reduce((n,k)=>n+(get(k,id)||0),0),owe=id=>Math.max(0,(db.owe[id]||0)-before(id)),val={Log:{},Summary:{},Loans:{}};
+ for(let r=0;r<24;r++)ITEMS.forEach((i,c)=>{const v=get(shift(first,r),i[0]);if(v!=null)val.Log[colName(3+c)+(6+r)]=v});
+ const pay=[...used].reverse().find(k=>k<=cur&&sums(k)[0]>0),V=val.Summary;V.G2=+cur.slice(0,4);V.G3=+cur.slice(5);V.K4=sums(cur)[0]||(pay?sums(pay)[0]:0);V.K5=S('rate');V.M6=S('target')/100;V.T19=S('goal');
+ [['K10','O10','fwife'],['K11','O11','mbills'],['K12','O12','mmed'],['K13','O13','rent'],['K14','O14','mother'],['K20',null,'emerg']].forEach(([a,b,id])=>{V[a]=db.lim[id]||0;if(b)V[b]=V[a]});
+ val.Loans={C4:owe('credit'),C5:db.lim.credit||0,N4:owe('loan')};
+ const text=(k,id)=>{const i=by(id);return k=='G'?gname(GROUPS.find(g=>g.includes(id))):k=='L'?lname(LINES.find(l=>l[0]==id)):name(i)};
+ for(const n in files)files[n]=files[n].replace(/@YEAR@/g,+first.slice(0,4)).replace(/@MONTH@/g,+first.slice(5)).replace(/@([SGLF]):(\w+)@/g,(m,k,id)=>esc(k=='F'?text(k,id).replace(/"/g,'""'):text(k,id))).replace(/<c r="(\w+)" s="(\d+)" t="inlineStr"><is><t>@N:father@<\/t><\/is><\/c>/g,(m,a,st)=>'<c r="'+a+'" s="'+st+'"><v>'+owe('father')+'</v></c>');
+ const ent=document.createElement('textarea'),un=x=>x.includes('&')?(ent.innerHTML=x.replace(/</g,'&lt;'),ent.value):x,books={},RE=/<c r="([A-Z]+\d+)"([^>]*?)(?:\/>|>(.*?)<\/c>)/gs;
+ for(const sh in SHEETS){const f='xl/worksheets/sheet'+SHEETS[sh]+'.xml',B=books[sh]={};
+  files[f]=files[f].replace(RE,(m,a,at,body='')=>{const w=val[sh]&&val[sh][a];if(w!=null){B[a]={v:w};return '<c r="'+a+'"'+at.replace(/ t="\w+"/,'')+'><v>'+w+'</v></c>'}
+   const F=/<f>(.*?)<\/f>/s.exec(body),t=/<t[^>]*>(.*?)<\/t>/s.exec(body),v=/<v>(.+?)<\/v>/.exec(body);B[a]=F?{f:un(F[1])}:{v:t?un(t[1]):v?+v[1]:null};return m})}
+ const calc=calculator(books);
+ for(const sh in SHEETS){const f='xl/worksheets/sheet'+SHEETS[sh]+'.xml';files[f]=files[f].replace(RE,(m,a,at,body='')=>{const F=/<f>.*?<\/f>/s.exec(body);if(!F)return m;const v=calc(sh,a),h='<c r="'+a+'"'+at.replace(/ t="\w+"/,'');return v&&v.err?h+' t="e">'+F[0]+'<v>'+v.err+'</v></c>':typeof v=='string'?h+' t="str">'+F[0]+'<v>'+esc(v)+'</v></c>':h+'>'+F[0]+'<v>'+ +v+'</v></c>'})}
+ // charts carry their numbers too, so they show straight away
+ for(const n in files)if(n.startsWith('xl/charts/chart'))files[n]=files[n].replace(/<numRef><f>(.*?)<\/f>.*?<\/numRef>/gs,(m,ref)=>{const[,sh,c,r1,r2]=ref.match(/'(\w+)'!\$([A-Z]+)\$(\d+):\$[A-Z]+\$(\d+)/),v=[];for(let r=+r1;r<=+r2;r++)v.push(calc(sh,c+r));const st=v.some(x=>typeof x=='string'&&x),t=st?'str':'num';
+  return '<'+t+'Ref><f>'+ref+'</f><'+t+'Cache>'+(st?'':'<formatCode>'+(c=='S'?'mmm':'#,##0')+'</formatCode>')+'<ptCount val="'+v.length+'"/>'+v.map((x,i)=>x===null||x===''?'':'<pt idx="'+i+'"><v>'+esc(x)+'</v></pt>').join('')+'</'+t+'Cache></'+t+'Ref>'});
+ return{files,calc}}
+$('excel').onclick=async()=>{if(!Object.keys(db.months).some(k=>Object.keys(db.months[k]).length))return say('Nothing typed yet');say('Making the file...');
+ try{const r=await fetch('template.json');if(!r.ok)throw 0;const u=URL.createObjectURL(zip(workbook(await r.json()).files)),x=el('a');x.href=u;x.download='Money log '+nice(cur)+'.xlsx';x.click();setTimeout(()=>URL.revokeObjectURL(u),20000);say('File saved in your Downloads')}catch(e){console.error(e);say('Could not make the file. Open the app with internet and try again.')}};
 // sync with a private GitHub project
 const KK='moneylog-key',OWNER=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'owner',REPO='money-log-data',API='https://api.github.com/repos/'+OWNER+'/'+REPO;
 let gkey=null,busy=false,again=false,timer,late=false,state='',good=0;try{gkey=localStorage.getItem(KK)}catch(e){}
