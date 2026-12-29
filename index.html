@@ -13,6 +13,7 @@
 :root{--bg:#f4f6f9;--card:#fff;--ink:#16202c;--soft:#55616f;--line:#d5dbe3;--blue:#1f5fbf;--in:#fff8d9;--good:#12713a;--goodbg:#dff3e5;--bad:#b3261e;--badbg:#fbe4e2;--c0:#257de0;--c1:#f47230;--c2:#00b894;--c3:#f2a600;--c4:#ee7fac;--c5:#008a17;--c6:#6a4ce2;--c7:#ec4647}
 @media (prefers-color-scheme:dark){:root{--bg:#11161c;--card:#1b222b;--ink:#eef2f6;--soft:#a9b4c0;--line:#36414d;--blue:#2f6fd0;--in:#37331d;--good:#7fdc9f;--goodbg:#173524;--bad:#ff9d95;--badbg:#42201d;--c0:#338ced;--c1:#e76624;--c2:#00a888;--c3:#d28e05;--c4:#e24d8b;--c5:#0aac23;--c6:#9887ef;--c7:#eb6263}}
 *{box-sizing:border-box}
+a{color:inherit}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,sans-serif;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:2;background:var(--blue);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
@@ -78,6 +79,7 @@ tr.now td{background:var(--in)}
 <main>
 <section id="t-home">
 <div class="card" id="hero"></div>
+<p id="syncHome" style="text-align:center" hidden></p>
 <div class="four" id="four"></div>
 <div id="go"><button class="main" data-go="log">+ Add income or payment</button><button data-go="sum">Summary<small>Where the money goes</small></button><button data-go="year">Year<small>All 12 months</small></button><button data-go="loans">Loans<small>What is left to pay</small></button><button data-go="more">Backup and settings<small id="bk"></small></button></div>
 </section>
@@ -102,11 +104,14 @@ tr.now td{background:var(--in)}
 <div id="loans"></div>
 </section>
 <section id="t-more" hidden>
-<div class="card"><h2>Backup</h2><p><small>Your numbers are only on this phone. Copy a backup and keep it somewhere safe, such as a message to yourself.</small></p><div class="btns"><button class="main" id="backup">Copy full backup</button><button id="restore">Put back a backup</button></div><p><small id="last"></small></p></div>
+<div class="card"><h2>Same numbers on phone and PC</h2><p id="syncState" role="status"></p>
+<div id="syncOff"><p><small>Your numbers are kept in a private project on your own GitHub. Do this once on each device, with the same key.</small></p><ol style="padding-left:22px;margin:6px 0"><li><a id="mkrepo" target="_blank" rel="noopener">Make the private project</a></li><li><a id="mkkey" target="_blank" rel="noopener">Make the key</a></li><li><label for="key">Paste the key here</label></li></ol><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="main" id="connect" style="width:100%;margin-top:8px">Connect this device</button></div>
+<div id="syncOn" class="btns" hidden><button id="syncNow">Update now</button><button id="disconnect">Disconnect this device</button></div></div>
+<div class="card"><h2>Backup</h2><p><small>Copy a backup and keep it somewhere safe, such as a message to yourself.</small></p><div class="btns"><button class="main" id="backup">Copy full backup</button><button id="restore">Put back a backup</button></div><p><small id="last"></small></p></div>
 <div class="card"><h2>Excel file</h2><p><small>Saves all your months in one file that opens in Excel or Google Sheets.</small></p><button id="excel" style="width:100%">Save Excel file</button></div>
 <div class="card"><h2>My targets and limits</h2><div id="sets"></div><p><small>Monthly limits. Leave empty for no limit.</small></p><div id="lims"></div></div>
 <div class="card"><details><summary>Change the names</summary><div id="names"></div></details></div>
-<div class="card"><h2>Send to my Claude sheet</h2><p><small>Only if you still use the online sheet: copy the month, then paste it in your Claude chat.</small></p><button id="copy" style="width:100%">Copy this month</button></div>
+<div class="card"><h2>Send to my Claude sheet</h2><p><small>Only if you still use the Claude sheet: copy the month, then paste it in your Claude chat.</small></p><button id="copy" style="width:100%">Copy this month</button></div>
 </section>
 </main>
 <nav id="tabs"><div role="tablist"><button role="tab" data-t="home">Home</button><button role="tab" data-t="log">Log</button><button role="tab" data-t="sum">Summary</button><button role="tab" data-t="year">Year</button><button role="tab" data-t="loans">Loans</button></div></nav>
@@ -124,7 +129,12 @@ try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const S=k=>db.set[k]??BASE[k];
 let cur=ym(new Date()),tab='home',undo=null;
 const name=i=>db.names[i[0]]||i[1];
-function store(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){say('Could not save on this phone');return false}}
+// every value has a time stamp, so the newest one wins when two devices meet
+const PARTS={m:'months',n:'names',o:'owe',l:'lim',s:'set'};
+function flat(){const f={};for(const k in db.months)for(const i in db.months[k])f['m|'+k+'|'+i]=db.months[k][i];for(const x of 'nols')for(const i in db[PARTS[x]])f[x+'|'+i]=db[PARTS[x]][i];return f}
+db.t=db.t||{};let snap=flat();
+function stamp(){const f=flat();for(const k of new Set([...Object.keys(f),...Object.keys(snap)]))if(f[k]!==snap[k])db.t[k]=Math.max(Date.now(),(db.t[k]||0)+1);snap=f}
+function store(){stamp();soon();try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){say('Could not save on this phone');return false}}
 let t;function say(s){$('msg').textContent=s;$('msg').hidden=false;clearTimeout(t);t=setTimeout(()=>$('msg').hidden=true,2600)}
 // "1,200" and "1200.5" are numbers; anything else is refused
 function num(s){s=String(s).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/٫/g,'.').replace(/[,\s٬]/g,'');if(s==='')return null;return /^\d*\.?\d+$|^\d+\.$/.test(s)?+s:NaN}
@@ -230,6 +240,50 @@ $('excel').onclick=()=>{const ks=Object.keys(db.months).filter(k=>Object.keys(db
  const q=x=>'"'+String(x).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"',r2=n=>Math.round(n*100)/100;
  const L=[['Month',...ITEMS.map(i=>name(i)+' ('+i[2]+')'),'Total income (AED)','Total paid (AED)','Left over (AED)'].map(q).join(','),...ks.map(k=>{const[a,b]=sums(k);return[k,...ITEMS.map(i=>get(k,i[0])??''),r2(a),r2(b),r2(a-b)].join(',')})];
  const u=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv'})),x=el('a');x.href=u;x.download='money-log-'+ym(new Date())+'.csv';x.click();setTimeout(()=>URL.revokeObjectURL(u),5000);say('File saved in your Downloads')};
+// sync with a private GitHub project
+const KK='moneylog-key',OWNER=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'owner',REPO='money-log-data',API='https://api.github.com/repos/'+OWNER+'/'+REPO;
+let gkey=null,busy=false,again=false,timer,late=false,state='',good=0;try{gkey=localStorage.getItem(KK)}catch(e){}
+$('mkrepo').href='https://github.com/new?name='+REPO+'&visibility=private';
+$('mkkey').href='https://github.com/settings/personal-access-tokens/new?name=Money+log&expires_in=366&contents=write';
+function showSync(){const on=!!gkey,x=!on?'Not connected. Numbers are only on this device.':state||'Connecting...';$('syncState').textContent=x;$('syncOff').hidden=on;$('syncOn').hidden=!on;$('syncHome').hidden=!on;$('syncHome').textContent=x}
+function soon(){if(gkey){clearTimeout(timer);timer=setTimeout(sync,1500)}}
+async function call(path,o={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{return await fetch(API+path,{cache:'no-store',...o,signal:c.signal,headers:{Authorization:'Bearer '+(o.key||gkey),Accept:'application/vnd.github+json'}})}finally{clearTimeout(t)}}
+function okPair(k,v){if(!Array.isArray(v)||typeof v[1]!='number'||!(v[1]>0))return false;const p=k.split('|'),x=v[0],pos=typeof x=='number'&&isFinite(x)&&x>=0,id=i=>ITEMS.some(j=>j[0]==i);
+ if(p[0]=='m')return p.length==3&&/^\d{4}-(0[1-9]|1[0-2])$/.test(p[1])&&id(p[2])&&(x===null||pos);
+ if(p.length!=2)return false;if(p[0]=='s')return p[1] in BASE&&(x===null||(p[1]=='target'?pos&&x<=100:pos&&x>0));
+ return 'nol'.includes(p[0])&&p[0].length==1&&id(p[1])&&(x===null||(p[0]=='n'?typeof x=='string'&&x.length<=30:pos))}
+// takes what is newer online into this device; gives back what the online file should hold
+function merge(d){const f=flat(),out={};let mine=false,theirs=false;
+ for(const k of new Set([...Object.keys(d),...Object.keys(f),...Object.keys(db.t)])){const r=okPair(k,d[k])?d[k]:null,l=k in f||db.t[k]?[k in f?f[k]:null,db.t[k]||1]:null;
+  if(r&&(!l||r[1]>l[1]||(r[1]==l[1]&&r[0]!==l[0]))){out[k]=r;db.t[k]=r[1];if(!l||l[0]!==r[0]){theirs=true;const p=k.split('|'),box=p[0]=='m'?(db.months[p[1]]||(db.months[p[1]]={})):db[PARTS[p[0]]],id=p[p.length-1];if(r[0]===null)delete box[id];else box[id]=r[0]}}
+  else if(l){out[k]=l;if(!r||r[1]!=l[1])mine=true}}
+ snap=flat();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
+ return[out,mine,theirs]}
+const typing=()=>$('dlg').open||(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName));
+function redraw(){if(typing()){late=true;return}late=false;undo=null;for(const i of ITEMS)$('n-'+i[0]).value=name(i);fill();draw()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(late)redraw()},50));
+async function sync(){if(!gkey)return;if(busy){again=true;return}if(!navigator.onLine){state='No internet. Your changes will go up when you are connected.';showSync();return}busy=true;const key=gkey;
+ try{for(let n=0;;n++){
+   const g=await call('/contents/data.json');let d={},sha;
+   if(g.status==401)throw 'The key has ended or is wrong. Disconnect, make a new key and connect again.';
+   if(g.status==200){const j=await g.json();sha=j.sha;const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));if(!o||typeof o.d!='object'||!o.d)throw 'The online file is damaged. Nothing was changed.';d=o.d}
+   else if(g.status!=404)throw 'GitHub did not answer well. It will try again.';
+   if(gkey!==key)return;
+   const[out,mine,theirs]=merge(d);if(theirs)redraw();
+   if(!mine)break;
+   const body=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({v:1,d:out})))),p=await call('/contents/data.json',{method:'PUT',body:JSON.stringify({message:'Update numbers',content:body,...(sha?{sha}:{})})});
+   if(p.ok)break;if((p.status==409||p.status==422)&&n<4)continue;
+   throw p.status==401?'The key has ended or is wrong. Disconnect, make a new key and connect again.':p.status==403||p.status==404?'The key cannot save. It needs Contents: Read and write for '+REPO+'.':'GitHub did not answer well. It will try again.'}
+  good=Date.now();state='Up to date at '+new Date(good).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+ catch(e){state=typeof e=='string'?e:e instanceof SyntaxError?'The online file is damaged. Nothing was changed.':'Could not reach GitHub. It will try again.'}
+ finally{busy=false;showSync();if(again){again=false;soon()}}}
+$('connect').onclick=async()=>{const k=$('key').value.trim();if(!/^(github_pat_|ghp_)\w+$/.test(k))return say('That is not a GitHub key. It starts with github_pat_');$('syncState').textContent='Checking...';
+ try{const a=await call('',{key:k});if(a.status==401)throw 'GitHub does not know this key. Copy it again.';if(a.status==404||a.status==403)throw 'The key cannot see '+REPO+'. Make the project first, then a key for it.';if(!a.ok)throw 'GitHub did not answer well. Try again.';if((await a.json()).private!==true)throw REPO+' is public. Make it private first, so nobody can see your numbers.';
+  localStorage.setItem(KK,k);gkey=k;state='';$('key').value='';$('key').blur();showSync();await sync();say('This device is connected')}catch(e){const x=typeof e=='string'?e:'No connection to GitHub. Try again with internet.';$('syncState').textContent=x}};
+$('syncNow').onclick=async()=>{state='Updating...';showSync();await sync()};
+$('disconnect').onclick=async()=>{if(!await ask({title:'Disconnect this device?',text:'Your numbers stay on this device, but it stops updating with the other one.',ok:'Disconnect'}))return;gkey=null;localStorage.removeItem(KK);state='';showSync()};
+addEventListener('online',sync);addEventListener('offline',()=>{if(gkey)sync()});setInterval(()=>{if(!document.hidden)sync()},20000);
+addEventListener('storage',e=>{if(e.key==KEY&&e.newValue){try{Object.assign(db,JSON.parse(e.newValue));snap=flat();redraw()}catch(x){}}});
 function ask(o){return new Promise(res=>{const d=$('dlg');$('dt').textContent=o.title;$('dp').textContent=o.text;$('dok').textContent=o.ok;$('di').hidden=!o.input;$('da').hidden=!o.area;$('di').value='';$('da').value=o.value||'';d.returnValue='no';d.onclose=()=>res(d.returnValue=='ok'?(o.input?$('di').value:o.area?$('da').value:true):null);d.showModal();if(o.input)$('di').focus()})}
 $('di').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('dlg').close('ok')}};
 function move(n){if(document.activeElement)document.activeElement.blur();const d=new Date(cur+'-15T12:00');d.setMonth(d.getMonth()+n*(tab=='year'?12:1));cur=ym(d);draw();scrollTo(0,0)}
@@ -239,14 +293,14 @@ async function copy(s){try{await navigator.clipboard.writeText(s);return true}ca
 $('copy').onclick=async()=>{const m=db.months[cur]||{},l=ITEMS.filter(i=>m[i[0]]!=null);if(!l.length)return say('Nothing typed for this month');if(await copy('Update my sheet for '+nice(cur)+':\n'+l.map(i=>name(i)+(name(i)!=i[1]?' ('+i[1]+')':'')+': '+m[i[0]]+' '+i[2]).join('\n')))say('Copied. Paste it in Claude.')};
 $('backup').onclick=async()=>{if(await copy('MONEYLOG'+JSON.stringify({months:db.months,names:db.names,owe:db.owe,lim:db.lim,set:db.set}))){db.backup=Date.now();store();draw();say('Backup copied. Paste it somewhere safe.')}};
 $('restore').onclick=async()=>{const s=await ask({title:'Put back a backup',text:'Paste your backup here. It replaces everything on this phone.',ok:'Replace',area:1});if(s===null)return;
- try{const o=JSON.parse(s.slice(s.indexOf('MONEYLOG')+8).trim());if(!s.includes('MONEYLOG')||!o.months||typeof o.months!='object')throw 0;const ms={},ns={};for(const k in o.months)if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k)){ms[k]={};for(const i of ITEMS){const v=o.months[k][i[0]];if(typeof v=='number'&&v>=0)ms[k][i[0]]=v}}for(const i of ITEMS)if(o.names&&typeof o.names[i[0]]=='string')ns[i[0]]=o.names[i[0]].slice(0,30);
+ try{let j=s.slice(s.indexOf('MONEYLOG')+8).trim();if(j.startsWith('{""'))j=j.replace(/"$/,'').replace(/""/g,'"');const o=JSON.parse(j);if(!s.includes('MONEYLOG')||!o.months||typeof o.months!='object')throw 0;const ms={},ns={};for(const k in o.months)if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k)){ms[k]={};for(const i of ITEMS){const v=o.months[k][i[0]];if(typeof v=='number'&&v>=0)ms[k][i[0]]=v}}for(const i of ITEMS)if(o.names&&typeof o.names[i[0]]=='string')ns[i[0]]=o.names[i[0]].slice(0,30);
  const ow={};for(const i of DEBTS)if(o.owe&&typeof o.owe[i[0]]=='number'&&o.owe[i[0]]>=0)ow[i[0]]=o.owe[i[0]];
  const li={},se={};for(const l of LINES)if(o.lim&&typeof o.lim[l[0]]=='number'&&o.lim[l[0]]>=0)li[l[0]]=o.lim[l[0]];for(const k in BASE)if(o.set&&typeof o.set[k]=='number'&&o.set[k]>=0&&(k=='target'?o.set[k]<=100:o.set[k]>0))se[k]=o.set[k];
  db.lim=li;db.set=se;db.owe=ow;db.months=ms;db.names=ns;db.open={};if(store())say('Backup is back');for(const i of ITEMS)$('n-'+i[0]).value=name(i);fill();draw()}catch(e){say('This is not a full backup. Nothing changed.')}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!typing())draw();sync()}else if(gkey)sync()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol!='file:'){const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)say('New version is ready. Close the app and open it again.')});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{})}
-fill();draw();
+fill();draw();showSync();sync();
 </script>
 </body>
 </html>
