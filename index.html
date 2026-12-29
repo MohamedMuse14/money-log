@@ -158,7 +158,8 @@ const label=i=>i[0]=='credit'&&!db.names.credit?'Credit':name(i);
 function drawOwe(){let tot=0,h=document.createDocumentFragment();const line=(a,b,big)=>{const d=document.createElement('div');d.className='tot';const x=document.createElement('span'),y=document.createElement('strong');x.textContent=a;y.textContent=b;if(big)y.style.fontSize='24px';d.append(x,y);h.append(d)};
  const L=DEBTS.map(i=>{let p=0;for(const k in db.months)p+=db.months[k][i[0]]||0;const left=Math.max(0,(db.owe[i[0]]||0)-p);tot+=left*(i[2]=='USD'?S('rate'):1);const e=$('s-'+i[0]);e.value=db.owe[i[0]]==null?'':db.owe[i[0]].toLocaleString('en-US');e.previousSibling.textContent=label(i)+' ('+i[2]+')';return[label(i),fmt(left)+' '+i[2]]});
  if(Object.keys(db.owe).length){line('Total',fmt(tot)+' AED',1);line('In dollars',fmt(tot/S('rate'))+' USD');L.forEach(l=>line(...l))}else line('Set your starting amounts below','');$('owe').replaceChildren(h)}
-const fund=$('g-fund').appendChild(document.createElement('p'));
+const fund=$('g-fund').appendChild(document.createElement('p')),fundgo=$('g-fund').appendChild(document.createElement('button'));fundgo.style.width='100%';
+fundgo.onclick=()=>{const[a,b]=sums(cur);if(put('fund',Math.floor(a-b)))say('Added to the safety fund');draw()};
 function sums(k){let a=0,b=0;for(const i of ITEMS){const v=(get(k,i[0])||0)*(i[2]=='USD'?S('rate'):1);if(i[3]=='in')a+=v;if(i[3]=='out')b+=v}return[a,b]}
 function draw(){
  $('month').textContent=nice(cur);const L=locked(),old=cur<ym(new Date());
@@ -171,7 +172,8 @@ function draw(){
  $('saved').textContent=fmt(Math.abs(s))+' AED';$('bar').style.width=(g>0?Math.max(0,Math.min(1,s/g))*100:0)+'%';
  $('target').textContent=a?(s>=g?S('target')+'% target reached!':'Target '+S('target')+'%: '+fmt(g)+' AED ('+fmt(g-s)+' to go)'):'Type your salary to see your target';
  drawOwe();
- let f=0;for(const k in db.months)f+=db.months[k].fund||0;fund.innerHTML='<small>Total in all months: '+fmt(f)+' of '+fmt(S('goal'))+' AED</small>';
+ let f=0;for(const k in db.months)f+=db.months[k].fund||0;fund.innerHTML='<small>Total in all months: '+fmt(f)+' of '+fmt(S('goal'))+' AED. Your saving counts here only after you put it aside.</small>';
+ const spare=Math.floor(a-b);fundgo.hidden=L||spare<=0||(get(cur,'fund')||0)==spare;fundgo.textContent="Put this month's saving in the fund ("+fmt(spare)+' AED)';
  $('last').textContent=db.backup?'Last backup: '+new Date(db.backup).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'No backup yet';
 }
 // lines of the summary; my family is one line
@@ -294,7 +296,7 @@ function workbook(files){files={...files};const used=Object.keys(db.months).filt
  for(const sh in SHEETS){const f='xl/worksheets/sheet'+SHEETS[sh]+'.xml';files[f]=files[f].replace(RE,(m,a,at,body='')=>{const F=/<f>.*?<\/f>/s.exec(body);if(!F)return m;const v=calc(sh,a),h='<c r="'+a+'"'+at.replace(/ t="\w+"/,'');return v&&v.err?h+' t="e">'+F[0]+'<v>'+v.err+'</v></c>':typeof v=='string'?h+' t="str">'+F[0]+'<v>'+esc(v)+'</v></c>':h+'>'+F[0]+'<v>'+ +v+'</v></c>'})}
  // charts carry their numbers too, so they show straight away
  for(const n in files)if(n.startsWith('xl/charts/chart'))files[n]=files[n].replace(/<numRef><f>(.*?)<\/f>.*?<\/numRef>/gs,(m,ref)=>{const[,sh,c,r1,r2]=ref.match(/'(\w+)'!\$([A-Z]+)\$(\d+):\$[A-Z]+\$(\d+)/),v=[];for(let r=+r1;r<=+r2;r++)v.push(calc(sh,c+r));const st=v.some(x=>typeof x=='string'&&x),t=st?'str':'num';
-  return '<'+t+'Ref><f>'+ref+'</f><'+t+'Cache>'+(st?'':'<formatCode>'+(c=='S'?'mmm':'#,##0')+'</formatCode>')+'<ptCount val="'+v.length+'"/>'+v.map((x,i)=>x===null||x===''?'':'<pt idx="'+i+'"><v>'+esc(x)+'</v></pt>').join('')+'</'+t+'Cache></'+t+'Ref>'});
+  return '<'+t+'Ref><f>'+ref+'</f><'+t+'Cache>'+(st?'':'<formatCode>'+(c=='S'?'mmm':c=='B'?'mmm yy':'#,##0')+'</formatCode>')+'<ptCount val="'+v.length+'"/>'+v.map((x,i)=>x===null||x===''?'':'<pt idx="'+i+'"><v>'+esc(x)+'</v></pt>').join('')+'</'+t+'Cache></'+t+'Ref>'});
  return{files,calc}}
 $('excel').onclick=async()=>{if(!Object.keys(db.months).some(k=>Object.keys(db.months[k]).length))return say('Nothing typed yet');say('Making the file...');
  try{const r=await fetch('template.json');if(!r.ok)throw 0;const u=URL.createObjectURL(zip(workbook(await r.json()).files)),x=el('a');x.href=u;x.download='Money log '+nice(cur)+'.xlsx';x.click();setTimeout(()=>URL.revokeObjectURL(u),20000);say('File saved in your Downloads')}catch(e){console.error(e);say('Could not make the file. Open the app with internet and try again.')}};
