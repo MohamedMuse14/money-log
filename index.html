@@ -71,14 +71,23 @@ td button{min-height:40px;padding:4px 8px;font-size:15px;color:var(--ink)}
 #go button{min-height:84px;text-align:left;padding:12px;border-radius:14px}#go button.main{grid-column:1/-1;min-height:60px;text-align:center;font-size:19px}
 #go small{display:block;font-weight:400}
 button.red{color:var(--bad);border-color:var(--bad);width:100%}
+.sub{grid-column:1/-1;display:flex;gap:8px;min-width:0}
+.sub button{font-size:15px;min-height:42px;padding:4px 12px;flex:none}
+.sub .note{flex:1;min-width:0;text-align:left;font-weight:400;overflow-wrap:anywhere}
+.sub .tick[aria-pressed=true]{background:var(--goodbg);color:var(--good);border-color:var(--good)}
+#pin{position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;place-items:center;padding:20px}
+#pin form{width:min(100%,320px);display:grid;gap:12px;text-align:center}#pin input{text-align:center;font-size:26px;letter-spacing:.3em}
+body.shut header,body.shut main,body.shut #tabs{display:none}
 tr.now td{background:var(--in)}
 </style>
 </head>
 <body>
+<div id="pin" hidden><form id="pinform"><h1 style="margin:0;font-size:24px">Money log</h1><label for="pinin">Type your PIN</label><input id="pinin" type="password" inputmode="numeric" autocomplete="off" maxlength="6"><button class="main">Open</button><p id="pinmsg" role="alert" style="min-height:24px;color:var(--bad)"></p><button type="button" id="pinlost">I forgot my PIN</button></form></div>
 <header><div class="nav"><button id="prev" aria-label="Month before">‹</button><h1 id="month" aria-live="polite"></h1><button id="next" aria-label="Next month">›</button></div></header>
 <main>
 <section id="t-home">
 <div class="card" id="hero"></div>
+<div class="card" id="dueHome" hidden></div>
 <p id="syncHome" style="text-align:center" hidden></p>
 <div class="four" id="four"></div>
 <div id="go"><button class="main" data-go="log">+ Add income or payment</button><button data-go="sum">Summary<small>Where the money goes</small></button><button data-go="year">Year<small>All 12 months</small></button><button data-go="loans">Loans<small>What is left to pay</small></button><button data-go="more">Backup and settings<small id="bk"></small></button></div>
@@ -87,6 +96,7 @@ tr.now td{background:var(--in)}
 <div class="card" id="lock" hidden><p id="locktext"></p><button id="unlock"></button></div>
 <div class="card saved" id="savedCard"><span id="savedLabel">Saved this month</span><b id="saved"></b><div class="bar" id="barbox"><i id="bar"></i></div><span id="target"></span></div>
 <div class="card"><div class="tot"><span>Income</span><strong id="inc"></strong></div><div class="tot"><span>Paid</span><strong id="paid"></strong></div></div>
+<div class="card" id="due" hidden></div>
 <div class="card" id="g-in"><h2>Money in</h2></div>
 <div class="card" id="g-out"><h2>Money paid</h2></div>
 <div class="card" id="g-fund"><h2>Safety fund</h2></div>
@@ -110,6 +120,7 @@ tr.now td{background:var(--in)}
 <div class="card"><h2>Backup</h2><p><small>Copy a backup and keep it somewhere safe, such as a message to yourself.</small></p><div class="btns"><button class="main" id="backup">Copy full backup</button><button id="restore">Put back a backup</button></div><p><small id="last"></small></p></div>
 <div class="card"><h2>Excel file</h2><p><small>Saves the full file with Log, Summary, Loans and charts. It shows the month you have open here.</small></p><button id="excel" style="width:100%">Save Excel file</button></div>
 <div class="card"><h2>My targets and limits</h2><div id="sets"></div><p><small>Monthly limits. Leave empty for no limit.</small></p><div id="lims"></div></div>
+<div class="card"><h2>PIN</h2><p><small id="pinstate"></small></p><div class="btns"><button id="pinset"></button><button id="pinoff">Remove the PIN</button></div></div>
 <div class="card"><details><summary>Change the names</summary><div id="names"></div></details></div>
 <div class="card"><h2>Send to my Claude sheet</h2><p><small>Only if you still use the Claude sheet: copy the month, then paste it in your Claude chat.</small></p><button id="copy" style="width:100%">Copy this month</button></div>
 </section>
@@ -139,11 +150,18 @@ let t;function say(s){$('msg').textContent=s;$('msg').hidden=false;clearTimeout(
 // "1,200" and "1200.5" are numbers; anything else is refused
 function num(s){s=String(s).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/٫/g,'.').replace(/[,\s٬]/g,'');if(s==='')return null;return /^\d*\.?\d+$|^\d+\.$/.test(s)?+s:NaN}
 const get=(k,id)=>(db.months[k]||{})[id];
-function put(id,v){const m=db.months[cur]||(db.months[cur]={});if(v===null)delete m[id];else m[id]=Math.round(v*100)/100;return store()}
+function put(id,v){const m=db.months[cur]||(db.months[cur]={});if(v===null)delete m[id];else m[id]=Math.round(v*100)/100;if(!v)delete m['p_'+id];return store()}
+function raw(id,v){const m=db.months[cur]||(db.months[cur]={});if(v==null||v==='')delete m[id];else m[id]=v;return store()}
+async function tick(i){const id='p_'+i[0];if(get(cur,id)){if(raw(id,null))say('Not paid yet');draw();return}
+ if(!get(cur,i[0])){const l=db.lim[i[0]],s=await ask({title:name(i)+': how much did you pay?',text:'In '+i[2]+'.'+(l?' Your usual amount is already there.':''),ok:'Paid',input:1,value:l?String(l):''});if(s===null)return;const v=num(s);if(!v){say('Type an amount, please');return}put(i[0],v)}
+ if(raw(id,1))say('Paid');draw()}
+async function note(i){const id='n_'+i[0],s=await ask({title:'Note for '+name(i),text:nice(cur)+', for example: hospital. Leave it empty to remove the note.',ok:'Save',input:1,words:1,value:get(cur,id)||''});if(s===null)return;if(raw(id,s.trim().slice(0,60)))say('Saved');draw()}
 const locked=()=>cur<ym(new Date())&&!db.open[cur];
 for(const i of ITEMS){
  const r=document.createElement('div');r.className='row';
  r.innerHTML='<label for="a-'+i[0]+'"><span></span> <small>'+i[2]+'</small></label><input class="amt" id="a-'+i[0]+'" inputmode="decimal" autocomplete="off" placeholder="0"><button>+</button>';
+ if(i[3]=='out'){const d=document.createElement('div');d.className='sub';d.innerHTML='<button class="tick"></button><button class="note"></button>';r.append(d);
+  d.firstChild.onclick=()=>tick(i);d.lastChild.onclick=()=>note(i)}
  $('g-'+i[3]).append(r);
  const inp=r.querySelector('input');
  inp.onchange=()=>{const v=num(inp.value);if(Number.isNaN(v)){say('Numbers only, please');draw();return}if(put(i[0],v))say('Saved');draw()};
@@ -167,6 +185,8 @@ function draw(){
  $('lock').hidden=!old;$('locktext').textContent=L?'🔒 This month is finished, so it is locked.':'This finished month is open for changes.';$('unlock').textContent=L?'Unlock to correct it':'Lock it again';
  for(const i of ITEMS){const e=$('a-'+i[0]),r=e.parentNode,v=get(cur,i[0]);e.value=v==null?'':v.toLocaleString('en-US');e.disabled=L;r.querySelector('button').disabled=L;r.querySelector('button').style.visibility=L?'hidden':'';r.querySelector('span').textContent=name(i);r.querySelector('button').setAttribute('aria-label','Add to '+name(i))}
  drawTabs();
+ for(const i of ITEMS)if(i[3]=='out'){const[x,y]=$('a-'+i[0]).parentNode.querySelector('.sub').children,p=!!get(cur,'p_'+i[0]),n=get(cur,'n_'+i[0]);x.textContent=p?'✓ Paid':'Paid?';x.setAttribute('aria-pressed',p);x.setAttribute('aria-label',name(i)+(p?': paid':': mark as paid'));y.textContent=n||'+ Note';y.setAttribute('aria-label',(n?'Note: '+n+'. Change note for ':'Add a note for ')+name(i));x.disabled=y.disabled=L;y.hidden=L&&!n;x.hidden=L&&!p}
+ drawDue();
  const[a,b]=sums(cur),s=a-b,g=a*S('target')/100;
  $('inc').textContent=fmt(a)+' AED';$('paid').textContent=fmt(b)+' AED';
  $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?'Paid more than income':'Saved this month';
@@ -195,6 +215,11 @@ function ring(parts,big,small,desc){const N='http://www.w3.org/2000/svg',v=docum
  for(const p of on){const len=p[0]/tot*C;if(p[1])mk('circle',{cx:60,cy:60,r:R,fill:'none','stroke-width':15,style:'stroke:var('+p[1]+')','stroke-dasharray':Math.max(.6,len-gap)+' '+C,'stroke-dashoffset':-at,transform:'rotate(-90 60 60)'});at+=len}
  mk('text',{x:60,y:54,class:'s'},small);mk('text',{x:60,y:71},big);return v}
 const diff=(a,b)=>Math.round(Math.abs(a-b))?(a>b?'+':'−')+fmt(Math.abs(a-b)):'0';
+// what is still to pay: a monthly limit that is not ticked and not fully paid; emergencies and other have no fixed payment
+function dues(){return LINES.filter(l=>db.lim[l[0]]>0&&l[0]!='emerg'&&l[0]!='other'&&!get(cur,'p_'+l[0])).map(l=>[lname(l),db.lim[l[0]]*(by(l[0])[2]=='USD'?S('rate'):1)-aed(cur,l)]).filter(x=>Math.round(x[1])>0)}
+function drawDue(){const D=dues(),any=LINES.some(l=>db.lim[l[0]]>0&&l[0]!='emerg'&&l[0]!='other')&&!locked(),t=D.reduce((n,x)=>n+x[1],0),line=(a,b)=>{const d=el('div',null,'tot');d.append(el('span',a),el('strong',b));return d};
+ $('due').hidden=$('dueHome').hidden=!any;$('due').replaceChildren(el('h2','Still to pay this month'),...(D.length?[...D.map(x=>line(x[0],fmt(x[1])+' AED')),line('Total',fmt(t)+' AED')]:[el('p','Everything is paid ✓')]));
+ $('dueHome').replaceChildren(D.length?line('Still to pay ('+D.length+')',fmt(t)+' AED'):line('Still to pay','Nothing ✓'))}
 const key=(c,x)=>{const s=el('span'),k=el('i',null,'k');k.style.background='var('+c+')';s.append(k,x);return s};
 function drawTabs(){
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t==tab);
@@ -282,7 +307,7 @@ function zip(files){const parts=[],dir=[];let at=0,dl=0;for(const n in files){co
  const e=new DataView(new ArrayBuffer(22)),n=dir.length/2;e.setUint32(0,0x06054b50,1);e.setUint16(8,n,1);e.setUint16(10,n,1);e.setUint32(12,dl,1);e.setUint32(16,at,1);return new Blob([...parts,...dir,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 const esc=x=>String(x).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),SHEETS={Log:1,Summary:2,Loans:3,Calc:4,CalcLoans:5};
 function workbook(files){files={...files};const used=Object.keys(db.months).filter(k=>Object.keys(db.months[k]).length).sort();
- let first=used[0]||cur;const end=used[used.length-1]||cur;if(cur<first)first=cur;if(shift(first,23)<(end>cur?end:cur))first=shift(end>cur?end:cur,-23);
+ let first=used[0]||cur;const end=used[used.length-1]||cur;if(cur<first)first=cur;const notes=[];for(const k of used)for(const i of ITEMS){const n=get(k,'n_'+i[0]);if(n)notes.push(nice(k)+', '+name(i)+': '+n)}const lines=notes.length?['Notes',...notes.slice(-40)]:[];if(shift(first,23)<(end>cur?end:cur))first=shift(end>cur?end:cur,-23);
  const before=id=>used.filter(k=>k<first).reduce((n,k)=>n+(get(k,id)||0),0),owe=id=>Math.max(0,(db.owe[id]||0)-before(id)),val={Log:{},Summary:{},Loans:{}};
  for(let r=0;r<24;r++)ITEMS.forEach((i,c)=>{const v=get(shift(first,r),i[0]);if(v!=null)val.Log[colName(3+c)+(6+r)]=v});
  const prior=Math.round(used.filter(k=>k<first).reduce((n,k)=>n+sums(k)[0]-sums(k)[1],0)*100)/100;
@@ -290,7 +315,7 @@ function workbook(files){files={...files};const used=Object.keys(db.months).filt
  [['K10','O10','fwife'],['K11','O11','mbills'],['K12','O12','mmed'],['K13','O13','rent'],['K14','O14','mother'],['K20',null,'emerg']].forEach(([a,b,id])=>{V[a]=db.lim[id]||0;if(b)V[b]=V[a]});
  val.Loans={C4:owe('credit'),C5:db.lim.credit||0,N4:owe('loan')};
  const text=(k,id)=>{const i=by(id);return k=='G'?gname(GROUPS.find(g=>g.includes(id))):k=='L'?lname(LINES.find(l=>l[0]==id)):name(i)};
- for(const n in files)files[n]=files[n].replace(/@YEAR@/g,+first.slice(0,4)).replace(/@MONTH@/g,+first.slice(5)).replace(/@PRIOR@/g,prior).replace(/@([SGLF]):(\w+)@/g,(m,k,id)=>esc(k=='F'?text(k,id).replace(/"/g,'""'):text(k,id))).replace(/<c r="(\w+)" s="(\d+)" t="inlineStr"><is><t>@N:father@<\/t><\/is><\/c>/g,(m,a,st)=>'<c r="'+a+'" s="'+st+'"><v>'+owe('father')+'</v></c>');
+ for(const n in files)files[n]=files[n].replace(/@YEAR@/g,+first.slice(0,4)).replace(/@MONTH@/g,+first.slice(5)).replace(/@PRIOR@/g,prior).replace(/@T:(\d+)@/g,(m,n)=>esc(lines[n]||'')).replace(/@([SGLF]):(\w+)@/g,(m,k,id)=>esc(k=='F'?text(k,id).replace(/"/g,'""'):text(k,id))).replace(/<c r="(\w+)" s="(\d+)" t="inlineStr"><is><t>@N:father@<\/t><\/is><\/c>/g,(m,a,st)=>'<c r="'+a+'" s="'+st+'"><v>'+owe('father')+'</v></c>');
  const ent=document.createElement('textarea'),un=x=>x.includes('&')?(ent.innerHTML=x.replace(/</g,'&lt;'),ent.value):x,books={},RE=/<c r="([A-Z]+\d+)"([^>]*?)(?:\/>|>(.*?)<\/c>)/gs;
  for(const sh in SHEETS){const f='xl/worksheets/sheet'+SHEETS[sh]+'.xml',B=books[sh]={};
   files[f]=files[f].replace(RE,(m,a,at,body='')=>{const w=val[sh]&&val[sh][a];if(w!=null){B[a]={v:w};return '<c r="'+a+'"'+at.replace(/ t="\w+"/,'')+'><v>'+w+'</v></c>'}
@@ -311,8 +336,9 @@ $('mkkey').href='https://github.com/settings/personal-access-tokens/new?name=Mon
 function showSync(){const on=!!gkey,x=!on?'Not connected. Numbers are only on this device.':state||'Connecting...';$('syncState').textContent=x;$('syncOff').hidden=on;$('syncOn').hidden=!on;$('syncHome').hidden=!on;$('syncHome').textContent=x}
 function soon(){if(gkey){clearTimeout(timer);timer=setTimeout(sync,1500)}}
 async function call(path,o={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{return await fetch(API+path,{cache:'no-store',...o,signal:c.signal,headers:{Authorization:'Bearer '+(o.key||gkey),Accept:'application/vnd.github+json'}})}finally{clearTimeout(t)}}
+const extra=(k,x)=>{const m=/^([np])_(\w+)$/.exec(k);return !!m&&ITEMS.some(i=>i[3]=='out'&&i[0]==m[2])&&(x===null||(m[1]=='p'?x===1:typeof x=='string'&&x.length>0&&x.length<=60))};
 function okPair(k,v){if(!Array.isArray(v)||typeof v[1]!='number'||!(v[1]>0))return false;const p=k.split('|'),x=v[0],pos=typeof x=='number'&&isFinite(x)&&x>=0,id=i=>ITEMS.some(j=>j[0]==i);
- if(p[0]=='m')return p.length==3&&/^\d{4}-(0[1-9]|1[0-2])$/.test(p[1])&&id(p[2])&&(x===null||pos);
+ if(p[0]=='m')return p.length==3&&/^\d{4}-(0[1-9]|1[0-2])$/.test(p[1])&&(extra(p[2],x)||id(p[2])&&(x===null||pos));
  if(p.length!=2)return false;if(p[0]=='s')return p[1] in BASE&&(x===null||(p[1]=='target'?pos&&x<=100:pos&&x>0));
  return 'nol'.includes(p[0])&&p[0].length==1&&id(p[1])&&(x===null||(p[0]=='n'?typeof x=='string'&&x.length<=30:pos))}
 // takes what is newer online into this device; gives back what the online file should hold
@@ -347,7 +373,7 @@ $('syncNow').onclick=async()=>{state='Updating...';showSync();await sync()};
 $('disconnect').onclick=async()=>{if(!await ask({title:'Disconnect this device?',text:'Your numbers stay on this device, but it stops updating with the other one.',ok:'Disconnect'}))return;gkey=null;localStorage.removeItem(KK);state='';showSync()};
 addEventListener('online',sync);addEventListener('offline',()=>{if(gkey)sync()});setInterval(()=>{if(!document.hidden)sync()},20000);
 addEventListener('storage',e=>{if(e.key==KEY&&e.newValue){try{Object.assign(db,JSON.parse(e.newValue));snap=flat();redraw()}catch(x){}}});
-function ask(o){return new Promise(res=>{const d=$('dlg');$('dt').textContent=o.title;$('dp').textContent=o.text;$('dok').textContent=o.ok;$('di').hidden=!o.input;$('da').hidden=!o.area;$('di').value='';$('da').value=o.value||'';d.returnValue='no';d.onclose=()=>res(d.returnValue=='ok'?(o.input?$('di').value:o.area?$('da').value:true):null);d.showModal();if(o.input)$('di').focus()})}
+function ask(o){return new Promise(res=>{const d=$('dlg');$('dt').textContent=o.title;$('dp').textContent=o.text;$('dok').textContent=o.ok;$('di').hidden=!o.input;$('da').hidden=!o.area;$('di').value=o.input?o.value||'':'';$('di').type=o.pin?'password':'text';$('di').inputMode=o.words?'text':o.pin?'numeric':'decimal';$('di').maxLength=o.words?60:o.pin?6:20;$('di').style.textAlign=o.words?'left':'';$('da').value=o.area?o.value||'':'';d.returnValue='no';d.onclose=()=>res(d.returnValue=='ok'?(o.input?$('di').value:o.area?$('da').value:true):null);d.showModal();if(o.input)$('di').focus()})}
 $('di').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('dlg').close('ok')}};
 function move(n){if(document.activeElement)document.activeElement.blur();const d=new Date(cur+'-15T12:00');d.setMonth(d.getMonth()+n*(tab=='year'?12:1));cur=ym(d);draw();scrollTo(0,0)}
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
@@ -356,14 +382,29 @@ async function copy(s){try{await navigator.clipboard.writeText(s);return true}ca
 $('copy').onclick=async()=>{const m=db.months[cur]||{},l=ITEMS.filter(i=>m[i[0]]!=null);if(!l.length)return say('Nothing typed for this month');if(await copy('Update my sheet for '+nice(cur)+':\n'+l.map(i=>name(i)+(name(i)!=i[1]?' ('+i[1]+')':'')+': '+m[i[0]]+' '+i[2]).join('\n')))say('Copied. Paste it in Claude.')};
 $('backup').onclick=async()=>{if(await copy('MONEYLOG'+JSON.stringify({months:db.months,names:db.names,owe:db.owe,lim:db.lim,set:db.set}))){db.backup=Date.now();store();draw();say('Backup copied. Paste it somewhere safe.')}};
 $('restore').onclick=async()=>{const s=await ask({title:'Put back a backup',text:'Paste your backup here. It replaces everything on this phone.',ok:'Replace',area:1});if(s===null)return;
- try{let j=s.slice(s.indexOf('MONEYLOG')+8).trim();if(j.startsWith('{""'))j=j.replace(/"$/,'').replace(/""/g,'"');const o=JSON.parse(j);if(!s.includes('MONEYLOG')||!o.months||typeof o.months!='object')throw 0;const ms={},ns={};for(const k in o.months)if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k)){ms[k]={};for(const i of ITEMS){const v=o.months[k][i[0]];if(typeof v=='number'&&v>=0)ms[k][i[0]]=v}}for(const i of ITEMS)if(o.names&&typeof o.names[i[0]]=='string')ns[i[0]]=o.names[i[0]].slice(0,30);
+ try{let j=s.slice(s.indexOf('MONEYLOG')+8).trim();if(j.startsWith('{""'))j=j.replace(/"$/,'').replace(/""/g,'"');const o=JSON.parse(j);if(!s.includes('MONEYLOG')||!o.months||typeof o.months!='object')throw 0;const ms={},ns={};for(const k in o.months)if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k)){ms[k]={};for(const i of ITEMS){const v=o.months[k][i[0]];if(typeof v=='number'&&v>=0)ms[k][i[0]]=v}for(const j in o.months[k])if(o.months[k][j]!==null&&extra(j,o.months[k][j]))ms[k][j]=o.months[k][j]}for(const i of ITEMS)if(o.names&&typeof o.names[i[0]]=='string')ns[i[0]]=o.names[i[0]].slice(0,30);
  const ow={};for(const i of DEBTS)if(o.owe&&typeof o.owe[i[0]]=='number'&&o.owe[i[0]]>=0)ow[i[0]]=o.owe[i[0]];
  const li={},se={};for(const l of LINES)if(o.lim&&typeof o.lim[l[0]]=='number'&&o.lim[l[0]]>=0)li[l[0]]=o.lim[l[0]];for(const k in BASE)if(o.set&&typeof o.set[k]=='number'&&o.set[k]>=0&&(k=='target'?o.set[k]<=100:o.set[k]>0))se[k]=o.set[k];
  db.lim=li;db.set=se;db.owe=ow;db.months=ms;db.names=ns;db.open={};if(store())say('Backup is back');for(const i of ITEMS)$('n-'+i[0]).value=name(i);fill();draw()}catch(e){say('This is not a full backup. Nothing changed.')}};
+// the PIN only hides the screen on this device; it is not sent anywhere
+const PK='moneylog-pin';let pin=null,hidAt=0;try{pin=JSON.parse(localStorage.getItem(PK))}catch(e){}
+async function hash(p,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:150000},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const keep=()=>localStorage.setItem(PK,JSON.stringify(pin));
+async function right(p){if(pin.until>Date.now())return 'Too many tries. Wait '+Math.ceil((pin.until-Date.now())/1000)+' seconds.';if(await hash(p,pin.s)==pin.h){pin.bad=0;pin.until=0;keep();return true}
+ pin.bad=(pin.bad||0)+1;if(pin.bad>=5){pin.bad=0;pin.until=Date.now()+30000}keep();return 'Wrong PIN. Try again.'}
+function shut(){if(!pin)return;if($('dlg').open)$('dlg').close('no');document.body.classList.add('shut');$('msg').hidden=true;$('pin').hidden=false;$('pinin').value='';$('pinmsg').textContent='';$('pinin').focus()}
+$('pinform').onsubmit=async e=>{e.preventDefault();const v=$('pinin').value;$('pinin').value='';const x=await right(v);if(x===true){$('pinin').blur();$('pin').hidden=true;document.body.classList.remove('shut');draw()}else{$('pinmsg').textContent=x;$('pinin').focus()}};
+$('pinlost').onclick=async()=>{if(!await ask({title:'Erase this device?',text:'Without the PIN, the only way in is to erase the numbers on this device. '+(gkey?'The numbers already saved on GitHub stay. Afterwards, connect again with your key.':'This device is not connected, so they are lost unless you have a backup.'),ok:'Erase'}))return;for(const k of [KEY,KK,PK])localStorage.removeItem(k);location.reload()};
+function pinDraw(){$('pinstate').textContent=pin?'On. The app asks for it when it opens, and after 1 minute away.':'Off. A PIN hides your numbers from someone holding this device.';$('pinset').textContent=pin?'Change the PIN':'Set a PIN';$('pinoff').hidden=!pin}
+async function old(){if(!pin)return true;const s=await ask({title:'Your PIN now',text:'Type the PIN you use now.',ok:'Next',input:1,pin:1});if(s===null)return false;const x=await right(s);if(x!==true)say(x);return x===true}
+$('pinset').onclick=async()=>{if(!await old())return;const a=await ask({title:'New PIN',text:'Choose 4 to 6 numbers. If you forget it, this device must be erased.',ok:'Next',input:1,pin:1});if(a===null)return;if(!/^\d{4,6}$/.test(a))return say('Use 4 to 6 numbers');const b=await ask({title:'New PIN again',text:'Type the same PIN once more.',ok:'Save',input:1,pin:1});if(b===null)return;if(a!==b)return say('The two PINs are different. Nothing changed.');
+ const s=[...crypto.getRandomValues(new Uint8Array(16))].join('-');pin={s,h:await hash(a,s)};keep();pinDraw();say('PIN is on')};
+$('pinoff').onclick=async()=>{if(!await old())return;pin=null;localStorage.removeItem(PK);pinDraw();say('PIN is off')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(pin&&hidAt&&Date.now()-hidAt>60000)shut()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!typing())draw();sync()}else if(gkey)sync()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol!='file:'){const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)say('New version is ready. Close the app and open it again.')});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{})}
-fill();draw();showSync();sync();
+pinDraw();shut();fill();draw();showSync();sync();
 </script>
 </body>
 </html>
