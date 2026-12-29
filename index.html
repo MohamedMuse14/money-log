@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Money log</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1f5fbf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#16202c;--soft:#55616f;--line:#d5dbe3;--blue:#1f5fbf;--in:#fff8d9;--good:#12713a;--goodbg:#dff3e5;--bad:#b3261e;--badbg:#fbe4e2}
+@media (prefers-color-scheme:dark){:root{--bg:#11161c;--card:#1b222b;--ink:#eef2f6;--soft:#a9b4c0;--line:#36414d;--blue:#2f6fd0;--in:#37331d;--good:#7fdc9f;--goodbg:#173524;--bad:#ff9d95;--badbg:#42201d}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,sans-serif;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:2;background:var(--blue);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+.nav{display:flex;align-items:center;justify-content:space-between;max-width:560px;margin:auto}
+.nav h1{font-size:21px;margin:0}
+.nav button{background:none;border:1px solid #ffffff88;color:#fff;width:52px;height:46px;font-size:24px;padding:0}
+main{max-width:560px;margin:auto;padding:12px}
+button{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:48px;padding:8px 14px}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #7fb0ff;outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 6px}
+.saved{background:var(--goodbg);color:var(--good)}
+.saved.bad{background:var(--badbg);color:var(--bad)}
+.saved b{display:block;font-size:30px;line-height:1.2}
+.bar{height:12px;border-radius:6px;border:1px solid currentColor;margin:8px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:currentColor;width:0}
+.tot{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.row{display:grid;grid-template-columns:1fr 126px 52px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{overflow-wrap:anywhere}
+small{color:var(--soft);font-size:14px}
+input,textarea{font:inherit;width:100%;color:var(--ink);background:var(--in);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:48px}
+input.amt{text-align:right;font-weight:600;font-size:19px}
+input:disabled{background:transparent;color:var(--soft);opacity:1}
+.row button{padding:0;font-size:24px}
+.btns{display:grid;gap:8px}
+p{margin:6px 0}
+#msg{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:536px;margin:auto;background:#16202c;color:#fff;border:1px solid #ffffff44;border-radius:10px;padding:12px;text-align:center}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(92vw,420px);padding:16px}
+dialog::backdrop{background:#0008}
+dialog .btns{grid-template-columns:1fr 1fr;margin-top:12px}
+summary{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
+</style>
+</head>
+<body>
+<header><div class="nav"><button id="prev" aria-label="Month before">‹</button><h1 id="month" aria-live="polite"></h1><button id="next" aria-label="Next month">›</button></div></header>
+<main>
+<div class="card" id="lock" hidden><p id="locktext"></p><button id="unlock"></button></div>
+<div class="card saved" id="savedCard"><span id="savedLabel">Saved this month</span><b id="saved"></b><div class="bar" id="barbox"><i id="bar"></i></div><span id="target"></span></div>
+<div class="card"><div class="tot"><span>Income</span><strong id="inc"></strong></div><div class="tot"><span>Paid</span><strong id="paid"></strong></div></div>
+<div class="card"><h2>What I owe now</h2><div id="owe"></div><details><summary>Set the starting amounts</summary><p><small>Type what you owe before the first payment you put in this app. Payments take it down by themselves.</small></p><div id="starts"></div></details></div>
+<div class="card" id="g-in"><h2>Money in</h2></div>
+<div class="card" id="g-out"><h2>Money paid</h2></div>
+<div class="card" id="g-fund"><h2>Safety fund</h2></div>
+<div class="card"><h2>Send to my sheet</h2><p><small>Copy this month, then paste it in your Claude chat.</small></p><button class="main" id="copy" style="width:100%">Copy this month</button></div>
+<div class="card"><h2>Backup</h2><p><small>Your numbers are only on this phone. Copy a backup and keep it somewhere safe, such as a message to yourself.</small></p><div class="btns"><button id="backup">Copy full backup</button><button id="restore">Put back a backup</button></div><p><small id="last"></small></p></div>
+<div class="card"><details><summary>Change the names</summary><div id="names"></div></details></div>
+</main>
+<div id="msg" role="status" hidden></div>
+<dialog id="dlg"><form method="dialog"><h2 id="dt" style="margin:0 0 6px;font-size:19px"></h2><p id="dp"></p><input id="di" class="amt" inputmode="decimal" autocomplete="off" aria-labelledby="dt"><textarea id="da" rows="6" aria-labelledby="dt"></textarea><div class="btns"><button value="no" formnovalidate>Cancel</button><button class="main" id="dok" value="ok"></button></div></form></dialog>
+<script>
+const RATE=3.6725,TARGET=.45,GOAL=50000,KEY='moneylog';
+const ITEMS=[['salary','Salary','AED','in'],['extra','Extra income','AED','in'],['credit','Credit payment','AED','out'],['fwife',"Father's wife",'USD','out'],['rent','My family: rent and bills','USD','out'],['wbills','My family: other','USD','out'],['mbills','Mother: bills','USD','out'],['mmed','Mother: medical','USD','out'],['mother','Mother: other','USD','out'],['emerg','Family emergency','USD','out'],['loan','Loan','USD','out'],['father',"Father's money",'AED','out'],['other','Other','AED','out'],['fund','Put aside','AED','fund']];
+const $=i=>document.getElementById(i),fmt=n=>Math.round(n).toLocaleString('en-US');
+const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const nice=k=>new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+let db={months:{},names:{},owe:{},open:{},backup:null};
+try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+let cur=ym(new Date());
+const name=i=>db.names[i[0]]||i[1];
+function store(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){say('Could not save on this phone');return false}}
+let t;function say(s){$('msg').textContent=s;$('msg').hidden=false;clearTimeout(t);t=setTimeout(()=>$('msg').hidden=true,2600)}
+// "1,200" and "1200.5" are numbers; anything else is refused
+function num(s){s=String(s).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/٫/g,'.').replace(/[,\s٬]/g,'');if(s==='')return null;return /^\d*\.?\d+$|^\d+\.$/.test(s)?+s:NaN}
+const get=(k,id)=>(db.months[k]||{})[id];
+function put(id,v){const m=db.months[cur]||(db.months[cur]={});if(v===null)delete m[id];else m[id]=Math.round(v*100)/100;return store()}
+const locked=()=>cur<ym(new Date())&&!db.open[cur];
+for(const i of ITEMS){
+ const r=document.createElement('div');r.className='row';
+ r.innerHTML='<label for="a-'+i[0]+'"><span></span> <small>'+i[2]+'</small></label><input class="amt" id="a-'+i[0]+'" inputmode="decimal" autocomplete="off" placeholder="0"><button>+</button>';
+ $('g-'+i[3]).append(r);
+ const inp=r.querySelector('input');
+ inp.onchange=()=>{const v=num(inp.value);if(Number.isNaN(v)){say('Numbers only, please');draw();return}if(put(i[0],v))say('Saved');draw()};
+ r.querySelector('button').onclick=async()=>{const s=await ask({title:'Add to '+name(i),text:'Now: '+(get(cur,i[0])||0).toLocaleString('en-US')+' '+i[2]+'. Type the new payment.',ok:'Add',input:1});if(s===null)return;const v=num(s);if(v===null||Number.isNaN(v)){say('Numbers only, please');return}if(put(i[0],(get(cur,i[0])||0)+v))say('Added');draw()};
+ const n=document.createElement('div');n.style.margin='8px 0';n.innerHTML='<label for="n-'+i[0]+'"><small>'+i[1]+'</small></label><input id="n-'+i[0]+'" maxlength="30" autocomplete="off">';
+ const ni=n.querySelector('input');ni.value=name(i);ni.onchange=()=>{const v=ni.value.trim();if(v&&v!==i[1])db.names[i[0]]=v;else delete db.names[i[0]];store();ni.value=name(i);draw();say('Saved')};
+ $('names').append(n);
+}
+const DEBTS=ITEMS.filter(i=>['credit','father','loan'].includes(i[0]));
+for(const i of DEBTS){const n=document.createElement('div');n.style.margin='8px 0';n.innerHTML='<label for="s-'+i[0]+'"></label><input class="amt" id="s-'+i[0]+'" inputmode="decimal" autocomplete="off" placeholder="0">';const e=n.querySelector('input');e.onchange=()=>{const v=num(e.value);if(Number.isNaN(v)){say('Numbers only, please')}else{if(v===null)delete db.owe[i[0]];else db.owe[i[0]]=v;if(store())say('Saved')}draw()};$('starts').append(n)}
+const label=i=>i[0]=='credit'&&!db.names.credit?'Credit':name(i);
+function drawOwe(){let tot=0,h=document.createDocumentFragment();const line=(a,b,big)=>{const d=document.createElement('div');d.className='tot';const x=document.createElement('span'),y=document.createElement('strong');x.textContent=a;y.textContent=b;if(big)y.style.fontSize='24px';d.append(x,y);h.append(d)};
+ const L=DEBTS.map(i=>{let p=0;for(const k in db.months)p+=db.months[k][i[0]]||0;const left=Math.max(0,(db.owe[i[0]]||0)-p);tot+=left*(i[2]=='USD'?RATE:1);const e=$('s-'+i[0]);e.value=db.owe[i[0]]==null?'':db.owe[i[0]].toLocaleString('en-US');e.previousSibling.textContent=label(i)+' ('+i[2]+')';return[label(i),fmt(left)+' '+i[2]]});
+ if(Object.keys(db.owe).length){line('Total',fmt(tot)+' AED',1);line('In dollars',fmt(tot/RATE)+' USD');L.forEach(l=>line(...l))}else line('Set your starting amounts below','');$('owe').replaceChildren(h)}
+const fund=$('g-fund').appendChild(document.createElement('p'));
+function sums(k){let a=0,b=0;for(const i of ITEMS){const v=(get(k,i[0])||0)*(i[2]=='USD'?RATE:1);if(i[3]=='in')a+=v;if(i[3]=='out')b+=v}return[a,b]}
+function draw(){
+ $('month').textContent=nice(cur);const L=locked(),old=cur<ym(new Date());
+ $('lock').hidden=!old;$('locktext').textContent=L?'🔒 This month is finished, so it is locked.':'This finished month is open for changes.';$('unlock').textContent=L?'Unlock to correct it':'Lock it again';
+ for(const i of ITEMS){const e=$('a-'+i[0]),r=e.parentNode,v=get(cur,i[0]);e.value=v==null?'':v.toLocaleString('en-US');e.disabled=L;r.querySelector('button').disabled=L;r.querySelector('button').style.visibility=L?'hidden':'';r.querySelector('span').textContent=name(i);r.querySelector('button').setAttribute('aria-label','Add to '+name(i))}
+ const[a,b]=sums(cur),s=a-b,g=a*TARGET;
+ $('inc').textContent=fmt(a)+' AED';$('paid').textContent=fmt(b)+' AED';
+ $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?'Paid more than income':'Saved this month';
+ $('saved').textContent=fmt(Math.abs(s))+' AED';$('bar').style.width=(g>0?Math.max(0,Math.min(1,s/g))*100:0)+'%';
+ $('target').textContent=a?(s>=g?'45% target reached!':'Target 45%: '+fmt(g)+' AED ('+fmt(g-s)+' to go)'):'Type your salary to see your target';
+ drawOwe();
+ let f=0;for(const k in db.months)f+=db.months[k].fund||0;fund.innerHTML='<small>Total in all months: '+fmt(f)+' of '+fmt(GOAL)+' AED</small>';
+ $('last').textContent=db.backup?'Last backup: '+new Date(db.backup).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'No backup yet';
+}
+function ask(o){return new Promise(res=>{const d=$('dlg');$('dt').textContent=o.title;$('dp').textContent=o.text;$('dok').textContent=o.ok;$('di').hidden=!o.input;$('da').hidden=!o.area;$('di').value='';$('da').value=o.value||'';d.returnValue='no';d.onclose=()=>res(d.returnValue=='ok'?(o.input?$('di').value:o.area?$('da').value:true):null);d.showModal();if(o.input)$('di').focus()})}
+$('di').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('dlg').close('ok')}};
+function move(n){if(document.activeElement)document.activeElement.blur();const d=new Date(cur+'-15T12:00');d.setMonth(d.getMonth()+n);cur=ym(d);draw();scrollTo(0,0)}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('unlock').onclick=async()=>{if(locked()){if(!await ask({title:'Unlock '+nice(cur)+'?',text:'Only do this to correct a mistake.',ok:'Unlock'}))return;db.open[cur]=1}else delete db.open[cur];store();draw()};
+async function copy(s){try{await navigator.clipboard.writeText(s);return true}catch(e){return await ask({title:'Copy this text',text:'Press and hold the text, choose Select all, then Copy. Then press Done.',ok:'Done',area:1,value:s})!==null}}
+$('copy').onclick=async()=>{const m=db.months[cur]||{},l=ITEMS.filter(i=>m[i[0]]!=null);if(!l.length)return say('Nothing typed for this month');if(await copy('Update my sheet for '+nice(cur)+':\n'+l.map(i=>name(i)+(name(i)!=i[1]?' ('+i[1]+')':'')+': '+m[i[0]]+' '+i[2]).join('\n')))say('Copied. Paste it in Claude.')};
+$('backup').onclick=async()=>{if(await copy('MONEYLOG'+JSON.stringify({months:db.months,names:db.names,owe:db.owe}))){db.backup=Date.now();store();draw();say('Backup copied. Paste it somewhere safe.')}};
+$('restore').onclick=async()=>{const s=await ask({title:'Put back a backup',text:'Paste your backup here. It replaces everything on this phone.',ok:'Replace',area:1});if(s===null)return;
+ try{const o=JSON.parse(s.slice(s.indexOf('MONEYLOG')+8).trim());if(!s.includes('MONEYLOG')||!o.months||typeof o.months!='object')throw 0;const ms={},ns={};for(const k in o.months)if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k)){ms[k]={};for(const i of ITEMS){const v=o.months[k][i[0]];if(typeof v=='number'&&v>=0)ms[k][i[0]]=v}}for(const i of ITEMS)if(o.names&&typeof o.names[i[0]]=='string')ns[i[0]]=o.names[i[0]].slice(0,30);
+ const ow={};for(const i of DEBTS)if(o.owe&&typeof o.owe[i[0]]=='number'&&o.owe[i[0]]>=0)ow[i[0]]=o.owe[i[0]];
+ db.owe=ow;db.months=ms;db.names=ns;db.open={};if(store())say('Backup is back');for(const i of ITEMS)$('n-'+i[0]).value=name(i);draw()}catch(e){say('This is not a full backup. Nothing changed.')}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol!='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+draw();
+</script>
+</body>
+</html>
