@@ -174,10 +174,21 @@ dialog{width:480px;padding:24px}
 @media (min-width:1000px){#t-home{grid-template-rows:repeat(11,auto) 1fr}#hero{grid-row:1/13}.sec{margin:6px 2px -8px!important;font-size:15px}#t-home #addBtn{margin:0}#findBox .two{grid-template-columns:1fr}.set .sv input{width:130px}}
 @media (prefers-color-scheme:dark){#t-loans .card>details>summary{color:#8db9f5}}
 .tot strong{white-space:nowrap}
+#tabs{padding:0 4px env(safe-area-inset-bottom);box-shadow:0 -3px 16px #0f23381f}#tabs div{gap:0}
+#tabs button{position:relative;min-height:64px;gap:4px;font-size:13px;font-weight:600;color:var(--ink);border-radius:0;padding:6px 0 4px}#tabs svg.i{width:28px;height:28px;stroke-width:2}#tabs svg.on{display:none;fill:currentColor;stroke:none}
+#tabs button[aria-selected=true]{background:none;color:var(--blue);font-weight:700}#tabs button[aria-selected=true] svg.i{display:none}#tabs button[aria-selected=true] svg.on{display:block}
+#tabs button::before{content:'';position:absolute;top:0;left:14%;right:14%;height:4px;border-radius:0 0 4px 4px;background:var(--blue);transform:scaleX(0);transition:transform .18s}#tabs button[aria-selected=true]::before{transform:none}#tabs button:active{background:var(--tint)}
+#go button{grid-template-columns:44px 1fr}#go button.main{display:block}#go button svg{width:44px;height:44px;padding:10px;border-radius:12px;background:var(--tint)}
+@media (max-width:359px){#tabs button{font-size:12px}}
+@media (prefers-color-scheme:dark){#tabs button[aria-selected=true]{color:#8db9f5}#tabs button::before{background:#8db9f5}}
+@media (prefers-reduced-motion:reduce){#tabs button::before{transition:none}}
+@media (max-width:999px){body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}}
+@media (min-width:1000px){#tabs{padding:26px 14px;box-shadow:none}#tabs div{gap:6px}#tabs button{grid-template-columns:28px 1fr;gap:14px;min-height:56px;font-size:17px;color:#e4ebf3;border-radius:12px;padding:4px 14px}#tabs button[aria-selected=true]{background:var(--blue);color:#fff}#tabs button::before{display:none}#tabs button:active{background:#ffffff1f}}
+#fpgo{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;font-size:18px}#fpgo[hidden]{display:none}#fpgo svg.i{width:30px;height:30px}
 </style>
 </head>
 <body>
-<div id="pin" hidden><form id="pinform"><h1 style="margin:0;font-size:26px">Money log</h1><label for="pinin">Type your PIN</label><input id="pinin" type="password" inputmode="numeric" autocomplete="off" maxlength="6"><button class="main">Open</button><p id="pinmsg" role="alert" style="min-height:24px;color:var(--bad)"></p><button type="button" id="pinlost">I forgot my PIN</button></form></div>
+<div id="pin" hidden><form id="pinform"><h1 style="margin:0;font-size:26px">Money log</h1><button type="button" class="main" id="fpgo" hidden><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M5.5 17.5c.8-1.8 1-3.4 1-5.5a5.5 5.5 0 0 1 11 0c0 1.8-.1 3.4-.5 5M9.2 20c1-2.2 1.3-4.6 1.3-8a1.5 1.5 0 0 1 3 0c0 3.4-.4 6-1.3 8.5M3.5 13V12a8.5 8.5 0 0 1 14.3-6.2M20.3 10.2c.4 2.3.2 4.7-.2 6.8M16 19.5l-.4 1.200"/></svg>Use fingerprint</button><label for="pinin" id="pinl">Type your PIN</label><input id="pinin" type="password" inputmode="numeric" autocomplete="off" maxlength="6"><button class="main" id="pingo">Open</button><p id="pinmsg" role="alert" style="min-height:24px;color:var(--bad)"></p><button type="button" id="pinlost">I forgot my PIN</button></form></div>
 <header><div class="nav"><button id="prev" aria-label="Month before">‹</button><h1 id="month" aria-live="polite"></h1><button id="next" aria-label="Next month">›</button></div></header>
 <main>
 <section id="t-home">
@@ -237,7 +248,7 @@ dialog{width:480px;padding:24px}
 <div class="card"><h2>Targets and exchange rate</h2><div id="sets"></div></div>
 <div class="card"><h2>Monthly budgets</h2><p><small>What you plan to pay each month. Leave it empty if there is no fixed amount.</small></p><div id="lims"></div></div>
 <div class="card"><h2>Payments and loans</h2><p><small>Add a new one, change a name or an amount, or remove one you do not need.</small></p><button id="editPays2" style="width:100%">Edit payments and loans</button></div>
-<div class="card"><h2>PIN</h2><p><small id="pinstate"></small></p><div class="btns"><button id="pinset"></button><button id="pinoff">Remove the PIN</button></div></div>
+<div class="card"><h2>PIN and fingerprint</h2><p><small id="pinstate"></small></p><div class="btns"><button id="fpset" hidden></button><button id="pinset"></button><button id="pinoff">Remove the PIN</button></div></div>
 <div class="card"><h2>App version</h2><p id="ver">The version shows after the app is opened once more.</p><button id="newver" style="width:100%">Check for a new version</button></div>
 <div class="card"><details><summary>Old Claude sheet</summary><p><small>Only if you still use the Claude sheet: copy the month, then paste it in your Claude chat.</small></p><button id="copy" style="width:100%">Copy this month</button></details></div>
 </section>
@@ -473,8 +484,10 @@ let lf='';function filterLog(){const q=low($('lq').value);let n=0;for(const i of
 $('lq').oninput=filterLog;for(const b of document.querySelectorAll('#chips button'))b.onclick=()=>{lf=b.dataset.f;filterLog()};
 function filterPay(){const q=low($('pq').value);let n=0;for(const d of document.querySelectorAll('#t-pay .pay')){d.hidden=!!q&&!low(d.querySelector('b').textContent).includes(q);if(!d.hidden)n++}$('pnone').hidden=n>0}
 $('pq').oninput=filterPay;
+// the filled picture of the page that is open
+const SOLID={home:'M12 2.6L2.8 10.9h1.7V20.5h5.3v-6h4.4v6h5.3v-9.6h1.7z',log:'M3.5 20.5v-4.6L14 5.4l4.6 4.6L8.1 20.5zM15.2 4.2l1.5-1.5a1.6 1.6 0 0 1 2.3 0l2.3 2.3a1.6 1.6 0 0 1 0 2.3l-1.5 1.5z',sum:'M11 3v10h10A10 10 0 1 1 11 3zM13.4 2.1A9.3 9.3 0 0 1 21.9 10.6H13.4z',year:'M7 2.5h2.2V5h5.6V2.5H17V5h4v16H3V5h4zM5.2 10v8.8h13.6V10zM7.5 12h3v2.6h-3zM13.5 12h3v2.6h-3z',loans:'M2 5h20v3.6H2zM2 11h20v8H2zM5 14.3v2h5.5v-2z'};
 const ICON={home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',log:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',sum:'M12 3v9h9A9 9 0 1 1 12 3zM16 3.6A9 9 0 0 1 20.4 8H16z',year:'M4 6h16v14H4zM4 10.5h16M8 3.5V7M16 3.5V7',loans:'M3 6h18v12H3zM3 10h18M7 14.5h4',find:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5',pay:'M4 6h11M4 12h11M4 18h7M18.5 13v7M15 16.5h7',more:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'};
-for(const b of document.querySelectorAll('#tabs button,#go button:not(.main)')){const N='http://www.w3.org/2000/svg',v=document.createElementNS(N,'svg'),p=document.createElementNS(N,'path');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('class','i');v.setAttribute('aria-hidden','true');p.setAttribute('d',ICON[b.dataset.t||b.dataset.go]);v.append(p);b.prepend(v)}
+for(const b of document.querySelectorAll('#tabs button,#go button:not(.main)')){const N='http://www.w3.org/2000/svg',v=document.createElementNS(N,'svg'),p=document.createElementNS(N,'path');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('class','i');v.setAttribute('aria-hidden','true');p.setAttribute('d',ICON[b.dataset.t||b.dataset.go]);v.append(p);b.prepend(v);if(b.dataset.t){const q=v.cloneNode();q.setAttribute('class','i on');const f=document.createElementNS(N,'path');f.setAttribute('d',SOLID[b.dataset.t]);f.setAttribute('fill-rule','evenodd');q.append(f);v.after(q)}}
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>show(b.dataset.t);
 for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>show(b.dataset.go);
 $('clear').onclick=async()=>{const k=cur;if(!await ask({title:'Clear '+nice(k)+'?',text:'This empties only '+nice(k)+', also its loan payments and savings. Other months stay.',ok:'Clear'}))return;undo={k,m:db.months[k]};delete db.months[k];for(const x in drafts)if(x.startsWith(k+'|'))delete drafts[x];if(store())say(nice(k)+' is cleared');draw()};
@@ -751,14 +764,25 @@ async function hash(p,salt){const k=await crypto.subtle.importKey('raw',new Text
 const keep=()=>localStorage.setItem(PK,JSON.stringify(pin));
 async function right(p){if(pin.until>Date.now())return 'Too many tries. Wait '+Math.ceil((pin.until-Date.now())/1000)+' seconds.';if(await hash(p,pin.s)==pin.h){pin.bad=0;pin.until=0;keep();return true}
  pin.bad=(pin.bad||0)+1;if(pin.bad>=5){pin.bad=0;pin.until=Date.now()+30000}keep();return 'Wrong PIN. Try again.'}
-function shut(){if(!pin)return;if($('dlg').open)$('dlg').close('no');if($('edit').open)$('edit').close();document.body.classList.add('shut');$('msg').hidden=true;$('pin').hidden=false;$('pinin').value='';$('pinmsg').textContent='';$('pinin').focus()}
-$('pinform').onsubmit=async e=>{e.preventDefault();const v=$('pinin').value;$('pinin').value='';const x=await right(v);if(x===true){$('pinin').blur();$('pin').hidden=true;document.body.classList.remove('shut');draw()}else{$('pinmsg').textContent=x;$('pinin').focus()}};
+function shut(){if(!pin)return;if($('dlg').open)$('dlg').close('no');if($('edit').open)$('edit').close();document.body.classList.add('shut');$('msg').hidden=true;$('pin').hidden=false;$('pinin').value='';$('pinmsg').textContent='';$('fpgo').hidden=!pin.f;$('pinl').textContent=pin.f?'or type your PIN':'Type your PIN';$('pingo').className=pin.f?'':'main';if(pin.f)finger();else $('pinin').focus()}
+function opened(){$('pinin').blur();$('pin').hidden=true;document.body.classList.remove('shut');draw()}
+$('pinform').onsubmit=async e=>{e.preventDefault();const v=$('pinin').value;$('pinin').value='';const x=await right(v);if(x===true){if(asking)asking.abort();opened()}else{$('pinmsg').textContent=x;$('pinin').focus()}};
 $('pinlost').onclick=async()=>{if(!await ask({title:'Erase this device?',text:'Without the PIN, the only way in is to erase the numbers on this device. '+(gkey?'The numbers already saved on GitHub stay. Afterwards, connect again with your key.':'This device is not connected, so they are lost unless you have a backup.'),ok:'Erase'}))return;for(const k of [KEY,KK,PK])localStorage.removeItem(k);location.reload()};
-function pinDraw(){$('pinstate').textContent=pin?'On. The app asks for it when it opens, and after 1 minute away.':'Off. A PIN hides your numbers from someone holding this device.';$('pinset').textContent=pin?'Change the PIN':'Set a PIN';$('pinoff').hidden=!pin}
-async function old(){if(!pin)return true;const s=await ask({title:'Your PIN now',text:'Type the PIN you use now.',ok:'Next',input:1,pin:1});if(s===null)return false;const x=await right(s);if(x!==true)say(x);return x===true}
+// fingerprint: the phone checks it by itself; the app only hears yes or no, and works without internet
+let asking=null,canFp=false;const b64=x=>btoa(String.fromCharCode(...new Uint8Array(x))),un64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)),rand=n=>crypto.getRandomValues(new Uint8Array(n));
+if(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(x=>{canFp=x;pinDraw()}).catch(()=>{});
+async function touch(){if(asking)asking.abort();const me=asking=new AbortController;try{const c=await navigator.credentials.get({signal:me.signal,publicKey:{challenge:rand(32),timeout:60000,userVerification:'required',allowCredentials:[{type:'public-key',id:un64(pin.f),transports:['internal']}]}});return !!c&&b64(c.rawId)==pin.f&&(new Uint8Array(c.response.authenticatorData)[32]&4)==4}catch(e){return e.name=='AbortError'?null:false}finally{if(asking==me)asking=null}}
+async function finger(){$('pinmsg').textContent='';const x=await touch();if(!pin||$('pin').hidden)return;if(x){pin.bad=0;pin.until=0;keep();opened()}else if(x===false)$('pinmsg').textContent='Press Use fingerprint to try again, or type your PIN.'}
+$('fpgo').onclick=finger;
+$('fpset').onclick=async()=>{if(pin&&pin.f){if(!await old())return;delete pin.f;keep();pinDraw();return say('Fingerprint is off')}
+ if(!pin){if(await $('pinset').onclick()!==true)return}else if(!await old())return;
+ try{const c=await navigator.credentials.create({publicKey:{challenge:rand(32),rp:{name:'Money log'},user:{id:rand(16),name:'Money log',displayName:'Money log'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,attestation:'none',authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'}}});if(!c)throw 0;pin.f=b64(c.rawId);keep();say('Fingerprint is on')}
+ catch(e){say('Fingerprint was not turned on. The PIN still works.')}pinDraw()};
+function pinDraw(){$('fpset').hidden=!(canFp||pin&&pin.f);$('fpset').className=pin&&pin.f?'':'main';$('fpset').textContent=pin&&pin.f?'Turn off fingerprint':'Turn on fingerprint';$('pinoff').textContent=pin&&pin.f?'Remove PIN and fingerprint':'Remove the PIN';$('pinstate').textContent=pin&&pin.f?'On. Open the app with your fingerprint or your PIN. It asks when the app opens, and after 1 minute away.':pin?'On. The app asks for it when it opens, and after 1 minute away.':'Off. A PIN hides your numbers from someone holding this device.';$('pinset').textContent=pin?'Change the PIN':'Set a PIN';$('pinoff').hidden=!pin}
+async function old(){if(!pin)return true;if(pin.f&&await touch())return true;const s=await ask({title:'Your PIN now',text:'Type the PIN you use now.',ok:'Next',input:1,pin:1});if(s===null)return false;const x=await right(s);if(x!==true)say(x);return x===true}
 $('pinset').onclick=async()=>{if(!await old())return;const a=await ask({title:'New PIN',text:'Choose 4 to 6 numbers. If you forget it, this device must be erased.',ok:'Next',input:1,pin:1});if(a===null)return;if(!/^\d{4,6}$/.test(a))return say('Use 4 to 6 numbers');const b=await ask({title:'New PIN again',text:'Type the same PIN once more.',ok:'Save',input:1,pin:1});if(b===null)return;if(a!==b)return say('The two PINs are different. Nothing changed.');
- const s=[...crypto.getRandomValues(new Uint8Array(16))].join('-');pin={s,h:await hash(a,s)};keep();pinDraw();say('PIN is on')};
-$('pinoff').onclick=async()=>{if(!await old())return;pin=null;localStorage.removeItem(PK);pinDraw();say('PIN is off')};
+ const s=[...crypto.getRandomValues(new Uint8Array(16))].join('-');pin={s,h:await hash(a,s),...(pin&&pin.f?{f:pin.f}:{})};keep();pinDraw();say('PIN is on');return true};
+$('pinoff').onclick=async()=>{if(!await old())return;pin=null;localStorage.removeItem(PK);pinDraw();say('The app lock is off')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(pin&&hidAt&&Date.now()-hidAt>60000)shut()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!typing())draw();sync()}else if(gkey)sync()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
