@@ -79,6 +79,31 @@ button.red{color:var(--bad);border-color:var(--bad);width:100%}
 #pin form{width:min(100%,320px);display:grid;gap:12px;text-align:center}#pin input{text-align:center;font-size:26px;letter-spacing:.3em}
 body.shut header,body.shut main,body.shut #tabs{display:none}
 tr.now td{background:var(--in)}
+/* a wide window (PC): menu on the left, cards side by side. Phones keep the layout above. */
+@media (min-width:1000px){
+body{padding:0 0 32px 210px;font-size:18px}
+header{padding:12px 28px}.nav{max-width:1300px;justify-content:center;gap:24px}.nav h1{font-size:26px;min-width:240px;text-align:center}
+main{max-width:1356px;padding:24px 28px}
+button{cursor:pointer}main button:hover{border-color:var(--blue)}
+#tabs{right:auto;top:0;width:210px;border-top:0;border-right:1px solid var(--line);padding:20px 12px}
+#tabs div{grid-template-columns:1fr;gap:8px}#tabs button{text-align:left;padding:4px 16px;font-size:18px}
+#msg{left:238px;right:28px;bottom:24px}
+.card{padding:20px;margin-bottom:0}.card h2{font-size:20px;margin-bottom:10px}small{font-size:15px}th{font-size:15px}td{font-size:17px;padding:11px 6px}
+section{display:grid;gap:18px;align-items:start}
+#t-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+#t-more{display:block;columns:2;column-gap:18px}#t-more .card{break-inside:avoid;margin-bottom:18px}
+#t-home{grid-template-columns:minmax(300px,2fr) minmax(0,3fr);grid-template-rows:auto auto auto 1fr}
+#t-home>*{grid-column:2;margin:0}#hero{grid-column:1;grid-row:1/5;align-self:stretch;display:grid;place-content:center;justify-items:center}#hero .ring{width:min(300px,26vw);height:min(300px,26vw)}#hero p{font-size:21px}
+.four{gap:18px}.four .card{padding:18px}.four b{font-size:30px}#go{gap:18px}#go button{padding:18px}
+#t-log{grid-template-columns:minmax(300px,2fr) minmax(0,5fr);grid-template-rows:repeat(7,auto) 1fr}
+#t-log>*{grid-column:1}#t-log>#g-out{grid-column:2;grid-row:1/9}
+#t-log>#g-in .row{grid-template-columns:minmax(0,1fr) 120px 48px}
+#g-out .row{grid-template-columns:minmax(0,1fr) 140px 52px minmax(200px,1.1fr);gap:12px}#g-out .sub{grid-column:auto}#g-out .sub button{min-height:48px}
+.saved b{font-size:38px}.ring{width:260px;height:260px}
+#loans{display:grid;gap:18px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+dialog{width:480px;padding:24px}
+}
+@media (min-width:1000px) and (max-width:1249px){#t-log{grid-template-columns:320px minmax(0,1fr)}#g-out .row{grid-template-columns:minmax(0,1fr) 140px 52px}#g-out .sub{grid-column:1/-1}}
 </style>
 </head>
 <body>
