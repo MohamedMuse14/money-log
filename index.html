@@ -160,6 +160,11 @@ dialog{width:480px;padding:24px}
 @media (max-width:339px){#g-out{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:1250px){#g-out{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#g-out>.row{padding:12px}}
 @media (min-width:1700px){#g-out{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#remind{border:1px solid var(--edge);background:var(--in)}#remind.late{border-color:var(--bad);background:var(--badbg)}#remind.calm{background:none;border:0;box-shadow:none;padding:0}#remind h2{margin:0}#remind .must+h2{margin-top:16px}#remind p{margin:4px 0 6px}#remind.late h2{color:var(--bad)}
+.must{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.must span{overflow-wrap:anywhere}.must small{display:block}.must button{min-height:44px;min-width:62px;width:auto;margin:0;padding:6px 12px;font-size:16px}#remind .again{width:100%;font-weight:400;font-size:15px;color:var(--soft)}
+#g-out .row.due{border-color:var(--bad)}#g-out .row.due label::after{content:'Must pay';display:inline-block;margin-left:4px;font-size:13px;font-weight:600;color:var(--bad)}
+#eform #emustbox{display:flex;gap:12px;align-items:center;margin:12px 0 4px;min-height:44px}#eform #emustbox[hidden]{display:none}#eform #emust{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--blue)}#emustbox small{display:block}
+@media (min-width:1000px){#t-home{grid-template-rows:repeat(5,auto) 1fr}#hero{grid-row:1/7}}
 </style>
 </head>
 <body>
@@ -167,6 +172,7 @@ dialog{width:480px;padding:24px}
 <header><div class="nav"><button id="prev" aria-label="Month before">‹</button><h1 id="month" aria-live="polite"></h1><button id="next" aria-label="Next month">›</button></div></header>
 <main>
 <section id="t-home">
+<div class="card" id="remind" role="region" aria-label="Must pay" hidden></div>
 <div class="card" id="hero"></div>
 <div class="card" id="dueHome" hidden></div>
 <p id="syncHome" style="text-align:center" hidden></p>
@@ -227,6 +233,7 @@ dialog{width:480px;padding:24px}
 <div id="ecurbox"><label for="ecur">Money</label><select id="ecur"><option value="AED">AED (dirham)</option><option value="USD">USD (dollar)</option></select></div>
 <div id="eowe"><label for="eleft">Left to pay now</label><input class="amt" id="eleft" inputmode="decimal" autocomplete="off" placeholder="0"></div>
 <div id="elimbox"><label for="elim" id="elimt"></label><input class="amt" id="elim" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+<label id="emustbox"><input type="checkbox" id="emust"><span>Must pay every month<small>Reminds you on Home until it is paid</small></span></label>
 <p id="eerr" role="alert" class="neg"></p>
 <div class="btns"><button type="button" id="ecancel">Cancel</button><button class="main" id="esave">Save</button></div><button type="button" class="red" id="eoff" style="margin-top:12px"></button></form></dialog>
 <dialog id="dlg"><form method="dialog"><h2 id="dt" tabindex="-1" style="outline:0;margin:0 0 6px;font-size:19px"></h2><p id="dp"></p><div id="dc" class="btns"></div><input id="di" class="amt" inputmode="decimal" autocomplete="off" aria-labelledby="dt"><textarea id="da" rows="6" aria-labelledby="dt"></textarea><div class="btns"><button value="no" formnovalidate>Cancel</button><button class="main" id="dok" value="ok"></button></div></form></dialog>
@@ -237,7 +244,7 @@ const ITEMS=[],BI=[['salary','Salary','AED','in'],['extra','Extra income','AED',
 const $=i=>document.getElementById(i),fmt=n=>(Math.sign(n)*Math.round(Math.abs(n))||0).toLocaleString('en-US');
 const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const nice=k=>new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
-let db={months:{},names:{},owe:{},open:{},lim:{},set:{},own:{},backup:null};
+let db={months:{},names:{},owe:{},open:{},lim:{},set:{},own:{},must:{},backup:null};
 try{db=Object.assign(db,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const S=k=>db.set[k]??BASE[k];
 let cur=ym(new Date()),tab='home',undo=null;
@@ -246,8 +253,8 @@ const name=i=>db.names[i[0]]||i[1];
 // db.own holds the user's own payments, 'AED|loan' or 'USD|pay', and 'off' for a payment that was removed from the list
 const FIXED=['salary','extra','other'],custom=id=>/^x[a-z0-9]{6,10}$/.test(id),okSpec=(id,v)=>custom(id)?/^(AED|USD)\|(loan|pay)(\|off)?$/.test(v):v==='off'&&BI.some(i=>i[0]==id)&&!FIXED.includes(id);
 const off=id=>/off$/.test(db.own[id]||''),isLoan=id=>custom(id)?/\|loan/.test(db.own[id]||''):['credit','father','loan'].includes(id);
-const PARTS={c:'own',m:'months',n:'names',o:'owe',l:'lim',s:'set'};
-function flat(){const f={};for(const k in db.months)for(const i in db.months[k])f['m|'+k+'|'+i]=db.months[k][i];for(const x of 'cnols')for(const i in db[PARTS[x]])f[x+'|'+i]=db[PARTS[x]][i];return f}
+const PARTS={c:'own',m:'months',n:'names',o:'owe',l:'lim',s:'set',r:'must'};
+function flat(){const f={};for(const k in db.months)for(const i in db.months[k])f['m|'+k+'|'+i]=db.months[k][i];for(const x of 'cnolsr')for(const i in db[PARTS[x]])f[x+'|'+i]=db[PARTS[x]][i];return f}
 db.t=db.t||{};for(const k in db.months)delete db.months[k].fund;for(const k in db.t)if(k.endsWith('|fund'))delete db.t[k];let snap=flat();
 function stamp(){const f=flat();for(const k of new Set([...Object.keys(f),...Object.keys(snap)]))if(f[k]!==snap[k])db.t[k]=Math.max(Date.now(),(db.t[k]||0)+1);snap=f}
 function store(){stamp();soon();try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){say('Could not save on this phone');return false}}
@@ -303,6 +310,7 @@ function draw(){
  for(const i of ITEMS){const e=$('a-'+i[0]),r=e.parentNode,v=get(cur,i[0]);e.value=v==null?'':v.toLocaleString('en-US');e.disabled=L;r.querySelector('button').disabled=L;r.querySelector('button').style.visibility=L?'hidden':'';r.querySelector('span').textContent=name(i);r.querySelector('button').setAttribute('aria-label','Add to '+name(i));r.hidden=(off(i[0])||done(i))&&v==null&&!get(cur,'n_'+i[0])}
  drawTabs();
  for(const i of ITEMS)if(i[3]=='out'){const[x,y]=$('a-'+i[0]).parentNode.querySelector('.sub').children,p=!!get(cur,'p_'+i[0]),n=get(cur,'n_'+i[0]);x.textContent=p?'✓ Paid':'Paid?';x.setAttribute('aria-pressed',p);x.setAttribute('aria-label',name(i)+(p?': paid':': mark as paid'));y.textContent=n||'+ Note';y.setAttribute('aria-label',(n?'Note: '+n+'. Change note for ':'Add a note for ')+name(i));x.disabled=y.disabled=L;y.hidden=L&&!n;x.hidden=L&&!p}
+ const U=cur>ym(new Date())?[]:unpaid(cur).filter(x=>!get(cur,'s_'+x.i[0])).map(x=>x.i[0]);for(const i of ITEMS)if(i[3]=='out')$('a-'+i[0]).parentNode.classList.toggle('due',U.includes(i[0]));
  drawDue();filterLog();
  const[a,b]=sums(cur),s=a-b,g=a*S('target')/100;
  $('inc').textContent=fmt(a)+' AED';$('paid').textContent=fmt(b)+' AED';
@@ -317,6 +325,7 @@ function draw(){
 // lines of the summary; my family is one line
 const by=id=>ITEMS.find(i=>i[0]==id);let LINES=[];const gone=l=>l.every(off);
 const pre=i=>name(i).split(':')[0].trim(),lname=l=>l.length>1?pre(by(l[0])):name(by(l[0]));
+const isMust=id=>(db.must[id]??(['fwife','rent','mbills','mmed'].includes(id)?1:0))==1;
 const aed=(k,ids)=>ids.reduce((n,id)=>n+(get(k,id)||0)*(by(id)[2]=='USD'?S('rate'):1),0);
 const BG=[['credit'],['fwife'],['rent','wbills'],['mbills','mmed','mother'],['emerg'],['loan'],['father'],['other']];let GROUPS=[];
 const gname=g=>g.length>1?pre(by(g[0])):name(by(g[0]));
@@ -367,7 +376,7 @@ function drawTabs(){
   for(let n=1;n<13;n++){const k=y+'-'+String(n).padStart(2,'0'),[i,o]=sums(k);a+=i;b+=o;const go=el('button',new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short'}));go.setAttribute('aria-label','Open '+nice(k));go.onclick=()=>{cur=k;show('log')};R.push([go,i,o,i-o,i?Math.round((i-o)/i*100)+'%':''])}
   $('yeart').textContent='All of '+y+' (AED)';const T=table(['Month','Income','Paid','Saved','%'],[...R,['Total',a,b,a-b,a?Math.round((a-b)/a*100)+'%':'']],1);
   if(ym(new Date()).startsWith(y))T.tBodies[0].rows[new Date().getMonth()].className='now';$('year').replaceChildren(T)}
- if(tab=='home')drawPaid();if(tab=='find')drawFind();
+ if(tab=='home'){drawPaid();drawRemind()}if(tab=='find')drawFind();
  if(tab=='pay')drawPay();if(tab=='loans')drawDone();
  if(tab=='loans')$('loans').replaceChildren(...DEBTS.filter(i=>db.owe[i[0]]>0&&!done(i)).map(i=>{const st=db.owe[i[0]],P=Object.keys(db.months).sort().filter(k=>get(k,i[0])>0);let left=st;const rows=P.map(k=>{const v=get(k,i[0]);left=Math.max(0,left-v);return[new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}),v,left]});
   const c=el('div',null,'card');c.append(el('h2',label(i)+' ('+i[2]+')'),ring([[st-left,'--c2'],[left,'--c1']],fmt(left),'Left ('+i[2]+')','Paid '+fmt(st-left)+' of '+fmt(st)),el('p','Paid '+fmt(st-left)+' of '+fmt(st)+' '+i[2]));
@@ -380,7 +389,19 @@ history.replaceState({t:'home',n:0},'');addEventListener('popstate',e=>{const x=
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>depth>0?history.back():show('home',1);
 // one line for one payment in one month; pressing it opens that month in the log
 function hit(k,i,month){const v=get(k,i[0])||0,n=get(k,'n_'+i[0]),b=el('button',null,'hit'),l=el('span'),r=el('span',null,'r');l.append(el('b',name(i)));const sub=[month?nice(k):'',n||''].filter(x=>x).join(', ');if(sub)l.append(el('small',sub));r.append(el('b',fmt(v*(i[2]=='USD'?S('rate'):1))+' AED'));if(i[2]=='USD')r.append(el('small',v.toLocaleString('en-US')+' USD'));b.append(l,r);
- b.onclick=()=>{cur=k;show('log');const e=$('a-'+i[0]);if(e){const w=e.parentNode;w.scrollIntoView({block:'center'});w.classList.add('flash');setTimeout(()=>w.classList.remove('flash'),1600)}};return b}
+ b.onclick=()=>openAt(k,i[0]);return b}
+function openAt(k,id){cur=k;show('log');const e=$('a-'+id);if(e){const w=e.parentNode;w.scrollIntoView({block:'center'});w.classList.add('flash');setTimeout(()=>w.classList.remove('flash'),1600)}}
+// must-pay payments that are not paid yet: this real month, and the month before if it was used
+function unpaid(k){return ITEMS.filter(i=>i[3]=='out'&&isMust(i[0])&&!off(i[0])&&!done(i)&&!get(k,'p_'+i[0])).map(i=>{const v=get(k,i[0])||0,line=LINES.find(l=>l[0]==i[0]),lim=db.lim[i[0]]||0,left=lim&&line?lim*(i[2]=='USD'?S('rate'):1)-aed(k,line):0;return{i,v,left,due:lim&&line?Math.round(left)>0:!v}}).filter(x=>x.due)}
+function drawRemind(){const B=$('remind'),d=new Date(),now=ym(d),was=shift(now,-1),used=k=>ITEMS.some(i=>get(k,i[0])>0),end=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate(),skip=k=>x=>!get(k,'s_'+x.i[0]);
+ const mon=k=>nice(k).split(' ')[0],all=unpaid(now),A=all.filter(skip(now)),P=used(was)?unpaid(was).filter(skip(was)):[],S0=all.filter(x=>!skip(now)(x)),out=[];B.hidden=cur!=now||!Object.keys(db.months).some(used)||!(A.length+P.length+S0.length);if(B.hidden)return;
+ const row=(k,x)=>{const r=el('div',null,'must'),t=el('span'),a=el('button',k==now&&!x.v?'Pay':'Open'),b=el('button','Skip');t.append(el('b',name(x.i)),el('small',x.left>0?(x.v?'Still ':'')+fmt(x.left)+' AED':'Not paid yet'));a.className='main';a.setAttribute('aria-label',a.textContent+' '+name(x.i)+', '+mon(k));b.setAttribute('aria-label','Skip '+name(x.i)+', '+mon(k));
+  a.onclick=()=>k==now&&!x.v?tick(x.i):openAt(k,x.i[0]);
+  b.onclick=async()=>{if(!await ask({title:'Skip '+name(x.i)+'?',text:'No more reminder for '+nice(k)+'. Nothing is written as paid, and next month it reminds you again.',ok:'Skip'}))return;(db.months[k]||(db.months[k]={}))['s_'+x.i[0]]=1;if(store())say('Skipped for '+mon(k));draw()};r.append(t,a,b);return r};
+ if(P.length)out.push(el('h2','Not paid in '+mon(was)),...P.map(x=>row(was,x)));
+ if(A.length)out.push(el('h2','Must pay in '+mon(now)),el('p',end==0?'Today is the last day of the month.':end==1?'Only 1 day left in this month.':end<=6?'Only '+end+' days left in this month.':'Please don’t forget these payments.'),...A.map(x=>row(now,x)));
+ if(S0.length){const u=el('button','Skipped: '+S0.map(x=>name(x.i)).join(', ')+'. Remind me again','again');u.onclick=()=>{for(const x of S0)delete db.months[now]['s_'+x.i[0]];if(store())say('Reminder is back');draw()};out.push(u)}
+ B.classList.toggle('late',P.length>0||A.length>0&&end<=6);B.classList.toggle('calm',!A.length&&!P.length);B.replaceChildren(...out)}
 // what was paid this month, the newest first
 let allPaid=false;function drawPaid(){const L=ITEMS.filter(i=>i[3]=='out'&&get(cur,i[0])>0).sort((a,b)=>(db.t['m|'+cur+'|'+b[0]]||0)-(db.t['m|'+cur+'|'+a[0]]||0)),H=$('paidHome');H.hidden=!L.length;if(!L.length)return;
  const top=el('div',null,'tot');top.append(el('h2','Paid in '+nice(cur)),el('strong',fmt(sums(cur)[1])+' AED'));H.replaceChildren(top,...(allPaid?L:L.slice(0,5)).map(i=>hit(cur,i)));
@@ -425,7 +446,7 @@ const leftOf=i=>Math.max(0,Math.round(((db.owe[i[0]]||0)-paidAll(i[0]))*100)/100
 const done=i=>isLoan(i[0])&&!off(i[0])&&db.owe[i[0]]>0&&leftOf(i)==0,ended=l=>done(by(l[0]))&&!aed(cur,l);
 function drawDone(){const D=DEBTS.filter(done);$('doneCard').hidden=!D.length;$('doneList').replaceChildren(...D.map(i=>{const P=Object.keys(db.months).filter(k=>get(k,i[0])>0).sort(),x=el('details'),h=el('summary'),t=el('span',label(i));h.append(t,el('small',(P.length?'Finished '+nice(P[P.length-1])+', ':'')+fmt(db.owe[i[0]])+' '+i[2]+' paid'));
   const e=el('button','Edit '+label(i));e.style.cssText='width:100%;margin:8px 0';e.onclick=()=>editPay(i);x.append(h,table(['Month','Paid'],[...P.map(k=>[nice(k),get(k,i[0])]),['Total',paidAll(i[0])]],1),e);return x}))}
-function drawPay(){const row=i=>{const id=i[0],d=el('div',null,'pay'),t=el('div'),b=el('button',off(id)?'Bring back':'Edit');t.append(el('b',name(i)),el('small',[i[2],i[3]=='in'?'income':isLoan(id)?'loan, '+fmt(leftOf(i))+' left':'payment',oneLim(id)&&db.lim[id]?fmt(db.lim[id])+' a month':''].filter(x=>x).join(', ')));b.setAttribute('aria-label',(off(id)?'Bring back ':'Edit ')+name(i));
+function drawPay(){const row=i=>{const id=i[0],d=el('div',null,'pay'),t=el('div'),b=el('button',off(id)?'Bring back':'Edit');t.append(el('b',name(i)),el('small',[i[2],i[3]=='in'?'income':isLoan(id)?'loan, '+fmt(leftOf(i))+' left':'payment',oneLim(id)&&db.lim[id]?fmt(db.lim[id])+' a month':'',i[3]=='out'&&isMust(id)?'must pay':''].filter(x=>x).join(', ')));b.setAttribute('aria-label',(off(id)?'Bring back ':'Edit ')+name(i));
   b.onclick=()=>{if(!off(id))return editPay(i);if(custom(id))db.own[id]=db.own[id].replace('|off','');else delete db.own[id];if(store())say(name(i)+' is back');fill();draw()};d.append(t,b);return d};
  const fin=ITEMS.filter(done),on=ITEMS.filter(i=>!off(i[0])&&!done(i)),out=ITEMS.filter(i=>off(i[0]));$('paylist').replaceChildren(...on.map(row));$('payfin').hidden=!fin.length;$('payfinlist').replaceChildren(...fin.map(row));$('payoff').hidden=!out.length;$('payofflist').replaceChildren(...out.map(row));filterPay()}
 let editing=null;
@@ -435,7 +456,7 @@ function editPay(i,kind){editing=i||null;picked=!!kind;const id=i&&i[0],mine=!i|
  $('ekindbox').hidden=!mine;$('ecurbox').hidden=!mine;$('ecur').disabled=!!i&&(usedIn(id)||db.owe[id]>0||db.lim[id]>0);
  $('eleft').value=$('eleft').old=i&&db.owe[id]!=null?String(leftOf(i)):'';$('elim').value=i&&db.lim[id]!=null?String(db.lim[id]):'';
  $('elimbox').hidden=!!i&&!oneLim(id);$('elimt').textContent='Usual amount each month'+(id=='rent'?' for '+lname(['rent','wbills']):'')+' (you can leave it empty)';
- $('eoff').hidden=!i||FIXED.includes(id);$('eoff').textContent='Remove '+(i?name(i):'');$('eerr').textContent='';loanRow();if(i&&!mine)$('eowe').hidden=!loan;$('edit').showModal();if(!i)$('ename').focus()}
+ $('emustbox').hidden=!!i&&i[3]=='in';$('emust').checked=!!i&&isMust(id);$('eoff').hidden=!i||FIXED.includes(id);$('eoff').textContent='Remove '+(i?name(i):'');$('eerr').textContent='';loanRow();if(i&&!mine)$('eowe').hidden=!loan;$('edit').showModal();if(!i)$('ename').focus()}
 let picked=false;$('ekind').onchange=()=>{picked=true;loanRow()};$('ename').oninput=()=>{if(!editing&&!picked){$('ekind').value=/loan/i.test($('ename').value)?'loan':'pay';loanRow()}};
 $('eform').onsubmit=e=>{e.preventDefault();const bad=x=>{$('eerr').textContent=x};const n=$('ename').value.trim().replace(/\s+/g,' '),loan=!$('eowe').hidden,left=num($('eleft').value),lim=num($('elim').value);
  if(!n)return bad('Type a name, for example: Car loan.');if(Number.isNaN(left)&&loan||Number.isNaN(lim))return bad('Amounts can have numbers only.');
@@ -447,11 +468,12 @@ $('eform').onsubmit=e=>{e.preventDefault();const bad=x=>{$('eerr').textContent=x
  if(custom(id)||n!==i[1])db.names[id]=n;else delete db.names[id];
  if(loan&&(!i||$('eleft').value!==$('eleft').old)){if(left===null)delete db.owe[id];else db.owe[id]=Math.round((left+paidAll(id))*100)/100}
  if(!$('elimbox').hidden){if(lim)db.lim[id]=lim;else delete db.lim[id]}
+ if(!$('emustbox').hidden&&$('emust').checked!==isMust(id))db.must[id]=$('emust').checked?1:0;
  $('edit').close();if(store())say(i?'Saved':n+' is added');fill();draw()};
 $('ecancel').onclick=$('eback').onclick=()=>$('edit').close();
 $('eoff').onclick=async()=>{const i=editing,id=i[0],used=usedIn(id);$('edit').close();
  if(!await ask({title:'Remove '+name(i)+'?',text:used?'It leaves your list'+(isLoan(id)?' and your loans':'')+'. What you already paid stays in those months, and you can bring it back.':custom(id)?'Nothing was paid in it, so it is deleted.':'It leaves your list. You can bring it back.',ok:'Remove'}))return;
- if(custom(id)){if(used)db.own[id]=db.own[id].replace(/(\|off)?$/,'|off');else for(const p of ['own','names','owe','lim'])delete db[p][id]}else db.own[id]='off';
+ if(custom(id)){if(used)db.own[id]=db.own[id].replace(/(\|off)?$/,'|off');else for(const p of ['own','names','owe','lim','must'])delete db[p][id]}else db.own[id]='off';
  if(store())say(name(i)+' is removed');fill();draw()};
 $('newPay').onclick=$('newPay2').onclick=()=>editPay();$('newLoan').onclick=()=>editPay(null,'loan');$('editPays').onclick=$('editPays2').onclick=()=>show('pay');
 // ---- the Excel file: an empty workbook is filled in, worked out here, and saved
@@ -609,10 +631,11 @@ $('mkkey').href='https://github.com/settings/personal-access-tokens/new?name=Mon
 function showSync(){const on=!!gkey,x=!on?'Not connected. Numbers are only on this device.':state||'Connecting...';$('syncState').textContent=x;$('syncOff').hidden=on;$('syncOn').hidden=!on;$('syncHome').hidden=!on;$('syncHome').textContent=x}
 function soon(){if(gkey){clearTimeout(timer);timer=setTimeout(sync,1500)}}
 async function call(path,o={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{return await fetch(API+path,{cache:'no-store',...o,signal:c.signal,headers:{Authorization:'Bearer '+(o.key||gkey),Accept:'application/vnd.github+json'}})}finally{clearTimeout(t)}}
-const extra=(k,x)=>{const m=/^([np])_(\w+)$/.exec(k);return !!m&&(custom(m[2])||BI.some(i=>i[3]=='out'&&i[0]==m[2]))&&(x===null||(m[1]=='p'?x===1:typeof x=='string'&&x.length>0&&x.length<=60))};
+const extra=(k,x)=>{const m=/^([nps])_(\w+)$/.exec(k);return !!m&&(custom(m[2])||BI.some(i=>i[3]=='out'&&i[0]==m[2]))&&(x===null||(m[1]!='n'?x===1:typeof x=='string'&&x.length>0&&x.length<=60))};
 function okPair(k,v){if(!Array.isArray(v)||typeof v[1]!='number'||!(v[1]>0))return false;const p=k.split('|'),x=v[0],pos=typeof x=='number'&&isFinite(x)&&x>=0,id=i=>custom(i)||BI.some(j=>j[0]==i);
  if(p[0]=='m')return p.length==3&&/^\d{4}-(0[1-9]|1[0-2])$/.test(p[1])&&(p[2]=='src'&&(x===null||x==='fund'||x==='later')||extra(p[2],x)||id(p[2])&&(x===null||pos));
  if(p.length!=2)return false;if(p[0]=='c')return x===null?custom(p[1])||okSpec(p[1],'off'):typeof x=='string'&&okSpec(p[1],x);if(p[0]=='s')return p[1] in BASE&&(x===null||(p[1]=='target'?pos&&x<=100:pos&&x>0));
+ if(p[0]=='r')return id(p[1])&&(x===null||x===0||x===1);
  return 'nol'.includes(p[0])&&p[0].length==1&&id(p[1])&&(x===null||(p[0]=='n'?typeof x=='string'&&x.length<=30:pos))}
 // takes what is newer online into this device; gives back what the online file should hold
 function merge(d){const f=flat(),out={};let mine=false,theirs=false;
@@ -653,12 +676,12 @@ $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 $('unlock').onclick=async()=>{if(locked()){if(!await ask({title:'Unlock '+nice(cur)+'?',text:'Only do this to correct a mistake.',ok:'Unlock'}))return;db.open[cur]=1}else delete db.open[cur];store();draw()};
 async function copy(s){try{await navigator.clipboard.writeText(s);return true}catch(e){return await ask({title:'Copy this text',text:'Press and hold the text, choose Select all, then Copy. Then press Done.',ok:'Done',area:1,value:s})!==null}}
 $('copy').onclick=async()=>{const m=db.months[cur]||{},l=ITEMS.filter(i=>m[i[0]]!=null);if(!l.length)return say('Nothing typed for this month');if(await copy('Update my sheet for '+nice(cur)+':\n'+l.map(i=>name(i)+(name(i)!=i[1]&&!custom(i[0])?' ('+i[1]+')':'')+': '+m[i[0]]+' '+i[2]).join('\n')))say('Copied. Paste it in Claude.')};
-$('backup').onclick=async()=>{if(await copy('MONEYLOG'+JSON.stringify({months:db.months,names:db.names,owe:db.owe,lim:db.lim,set:db.set,own:db.own}))){db.backup=Date.now();store();draw();say('Backup copied. Paste it somewhere safe.')}};
+$('backup').onclick=async()=>{if(await copy('MONEYLOG'+JSON.stringify({months:db.months,names:db.names,owe:db.owe,lim:db.lim,set:db.set,own:db.own,must:db.must}))){db.backup=Date.now();store();draw();say('Backup copied. Paste it somewhere safe.')}};
 $('restore').onclick=async()=>{const s=await ask({title:'Put back a backup',text:'Paste your backup here. It replaces everything on this phone.',ok:'Replace',area:1});if(s===null)return;
  try{let j=s.slice(s.indexOf('MONEYLOG')+8).trim();if(j.startsWith('{""'))j=j.replace(/"$/,'').replace(/""/g,'"');const o=JSON.parse(j);if(!s.includes('MONEYLOG')||!o.months||typeof o.months!='object')throw 0;const ms={},ns={},wn={};for(const k in o.own||{})if(okSpec(k,o.own[k]))wn[k]=o.own[k];const all=[...BI.map(i=>i[0]),...Object.keys(wn).filter(custom)];for(const k in o.months)if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k)){ms[k]={};for(const i of all){const v=o.months[k][i];if(typeof v=='number'&&v>=0)ms[k][i]=v}if(['fund','later'].includes(o.months[k].src))ms[k].src=o.months[k].src;for(const j in o.months[k])if(o.months[k][j]!==null&&extra(j,o.months[k][j]))ms[k][j]=o.months[k][j]}for(const i of all)if(o.names&&typeof o.names[i]=='string')ns[i]=o.names[i].slice(0,30);
  const ow={};for(const i of all)if(o.owe&&typeof o.owe[i]=='number'&&o.owe[i]>=0)ow[i]=o.owe[i];
  const li={},se={};for(const i of all)if(o.lim&&typeof o.lim[i]=='number'&&o.lim[i]>=0)li[i]=o.lim[i];for(const k in BASE)if(o.set&&typeof o.set[k]=='number'&&o.set[k]>=0&&(k=='target'?o.set[k]<=100:o.set[k]>0))se[k]=o.set[k];
- db.own=wn;db.lim=li;db.set=se;db.owe=ow;db.months=ms;db.names=ns;db.open={};if(store())say('Backup is back');fill();draw()}catch(e){say('This is not a full backup. Nothing changed.')}};
+ const mu={};for(const i of all)if(o.must&&(o.must[i]===0||o.must[i]===1))mu[i]=o.must[i];db.must=mu;db.own=wn;db.lim=li;db.set=se;db.owe=ow;db.months=ms;db.names=ns;db.open={};if(store())say('Backup is back');fill();draw()}catch(e){say('This is not a full backup. Nothing changed.')}};
 // the PIN only hides the screen on this device; it is not sent anywhere
 const PK='moneylog-pin';let pin=null,hidAt=0;try{pin=JSON.parse(localStorage.getItem(PK))}catch(e){}
 async function hash(p,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:150000},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
