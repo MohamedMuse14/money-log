@@ -198,7 +198,7 @@ dialog{width:480px;padding:24px}
 <section id="t-log" hidden>
 <div class="card" id="lock" hidden><p id="locktext"></p><button id="unlock"></button></div>
 <div class="card saved" id="savedCard"><span id="savedLabel">Saved this month</span><b id="saved"></b><div class="bar" id="barbox"><i id="bar"></i></div><span id="target"></span></div>
-<div class="card"><div class="tot"><span>Income</span><strong id="inc"></strong></div><div class="tot"><span>Borrowed</span><strong id="bor"></strong></div><div class="tot"><span>Paid</span><strong id="paid"></strong></div></div>
+<div class="card"><div class="tot"><span>Income</span><strong id="inc"></strong></div><div class="tot"><span>Borrowed</span><strong id="bor"></strong></div><div class="tot"><span id="keptL"></span><strong id="kept"></strong></div><div class="tot"><span>Paid</span><strong id="paid"></strong></div><div class="tot"><span>Left to use</span><strong id="canuse"></strong></div></div>
 <div class="card" id="due" hidden></div>
 <div class="card" id="g-in"><h2>Money in</h2></div>
 <div class="card" id="g-out"><h2>Money paid</h2><input type="search" id="lq" autocomplete="off" aria-label="Search the payments below" placeholder="Search"><div id="chips" role="group" aria-label="Show"><button data-f="">All</button><button data-f="paid">Paid</button><button data-f="not">Not paid</button></div><p id="lnone" hidden>Nothing to show here.</p><div class="btns two" id="payBtns"><button id="newPay">+ New payment or loan</button><button id="editPays">Edit payments</button></div></div>
@@ -283,22 +283,26 @@ function put(id,v){const m=db.months[cur]||(db.months[cur]={});if(v===null)delet
 function raw(id,v){const m=db.months[cur]||(db.months[cur]={});if(v==null||v==='')delete m[id];else m[id]=v;return store()}
 // every payment passes here first: not more than what is left of a loan, and not more than the income without saying where the money is from
 const cents=n=>Math.round(n*100)/100,amount=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
-const other=n=>[['extra','Extra money I got','Adds '+amount(n)+' AED to '+name(by('extra'))],['loan','I borrowed it','Adds the money, then you create the new loan']],emergency=['lock','Emergency: use the untouchable part','Your next savings fill it again first'];
+// extra money is income too, so its own 10% is kept from it: add enough to cover the payment after that
+const grown=n=>Math.ceil(cents(n/(1-S('lock')/100)*100))/100,other=n=>[...(S('lock')<100?[['extra','Extra money I got','Adds '+amount(grown(n))+' AED to '+name(by('extra'))+(S('lock')?', and '+S('lock')+'% of it is kept':'')]]:[]),['loan','I borrowed it','Adds '+amount(n)+' AED, then you create the new loan']];
+// the untouchable part leaves the income first, by itself; own: left to use from this month, all: with free savings of earlier months
+const keepOf=k=>(sums(k)[0]-borrowed(k))*S('lock')/100;
+const leftNow=()=>{const R=room(),x=Math.round(R.a)-Math.round(R.keep)-Math.round(sums(cur)[1]);return fmt(R.all<R.own-.005?R.all:Math.max(0,x))};
+function room(){const[a,b]=sums(cur),keep=keepOf(cur),own=Math.max(0,a-keep-b),[p,pk]=fundRaw(cur),[n,k]=upTo();let all=own+Math.max(0,p-pk-Math.max(0,b-a+keep)),who='';
+ // what a later month has already used cannot be used again; a later month that is short of its own 10% does not stop this one
+ if(n>=k-.005)for(const j of Object.keys(db.months).filter(x=>x>cur).sort()){const[t,tk]=fundRaw(shift(j,1)),x=t>=tk-.005?t-tk:t>=0?t-k:Infinity;if(x<all){all=x;who=j}}
+ return{a,keep,own:cents(own),all:Math.max(0,cents(all)),who}}
 async function pay(i,v){const id=i[0],was=get(cur,id)||0;v=v===null?null:cents(v);if(i[3]!='out'||!(v>was))return put(id,v);
  if(isLoan(id)&&db.owe[id]>0){const room=Math.max(0,cents(db.owe[id]-paidAll(id)+was));if(v>room){
   if(room<=was){await ask({title:'More than you owe',text:name(i)+' is already fully paid. If you owe more, press Edit payments and change what is left.',ok:'OK'});return false}
   if(!await ask({title:'More than you owe',text:'You typed '+amount(v)+' '+i[2]+', but '+name(i)+' has only '+amount(room)+' '+i[2]+' left to pay'+(was?' this month, and that includes the '+amount(was)+' already typed':'')+'. If you owe more, change it with Edit payments.',ok:'Pay '+amount(room)}))return false;v=room}}
- const [a,b]=sums(cur),after=b+(v-was)*(i[2]=='USD'?S('rate'):1);let src=null,part=0;
- if(after>a+.005&&!(a==0&&get(cur,'src')=='later')){part=Math.ceil(cents((after-Math.max(a,b))*100))/100;
-  // only what earlier months saved can be used, and never more than is there now
-  const[total,keep]=fundRaw(),[old,oldKeep]=fundRaw(cur),all=Math.max(0,cents(Math.min(total-Math.max(0,a-b),old-Math.max(0,b-a)))),left=Math.max(0,cents(Math.min(all-keep,old-Math.max(0,b-a)-oldKeep-(a-borrowed(cur))*S('lock')/100))),enough=left+.005>=part;
-  src=await ask({title:a?'This is more than your income':'No income typed yet',text:(a?'Income in '+nice(cur)+': '+fmt(a)+' AED. With this payment you have paid '+fmt(after)+' AED.':'You have not typed your income for '+nice(cur)+'.')+' Where do these '+amount(part)+' AED come from?',choices:[
+ let src=null,part=0;const d=(v-was)*(i[2]=='USD'?S('rate'):1),R=room(),now=Math.min(R.own,R.all),a=R.a;
+ if(d>now+.005&&!(get(cur,'src')=='later'&&!a)){part=Math.ceil(cents((d-now)*100))/100;const left=cents(R.all-now),enough=left+.005>=part,used=R.all<R.own-.005;
+  src=await ask(used?{title:nice(R.who).split(' ')[0]+' already used these savings',text:'You can still use '+fmt(R.all)+' AED in '+nice(cur)+', so this payment is '+amount(part)+' AED too much. Where does the rest come from?',choices:other(part)}
+  :{title:a?'This is more than you can use':'No income typed yet',text:(a?'Income in '+nice(cur)+': '+fmt(a)+' AED.'+(R.keep>=1?' '+fmt(R.keep)+' AED of it goes to your untouchable savings.':'')+' '+(now>=1?'You have '+fmt(now)+' AED left to use.':'Nothing is left to use.'):'You have not typed your income for '+nice(cur)+'.')+' Where do '+(now>=1?'the other ':'these ')+amount(part)+' AED come from?',choices:[
    ...(a?[]:[['later','My salary comes later','I will type it when I get it']]),
-   ['fund','My savings from earlier months',enough?'Uses '+amount(part)+' of '+fmt(left)+' AED. Earlier months do not change':left>=1?'Not enough: only '+fmt(left)+' AED is free to use':all>=1?'Your '+fmt(all)+' AED is in the untouchable part':'Nothing is saved in earlier months',!enough],...(!enough&&all+.005>=part?[emergency]:[]),...(enough?[]:other(part))]});
-  if(!src)return false;if(src=='extra'||src=='loan')put('extra',(get(cur,'extra')||0)+part);else raw('src',src)}
- else if(get(cur,'src')!='later'){const[total,keep]=fundRaw(),d=(v-was)*(i[2]=='USD'?S('rate'):1);if(!(get(cur,'src')=='lock'&&total<keep-.005)&&total>0&&total-d<keep-.005){const free=Math.max(0,total-keep);part=Math.ceil(cents((d-free)*100))/100;
-  src=await ask({title:'This uses your untouchable savings',text:'You keep '+S('lock')+'% of your income. '+(free>=1?'Only '+fmt(free)+' AED is free to use now':'Nothing else is free to use now')+', so this payment is '+amount(part)+' AED too much. Pay less, or say where the money comes from.',choices:[...other(part),emergency]});
-  if(!src)return false;if(src=='lock')raw('src','lock');else put('extra',(get(cur,'extra')||0)+part)}}
+   ['fund','My free savings from earlier months',enough?'Uses '+amount(part)+' of '+fmt(left)+' AED. Earlier months do not change':left>=1?'Not enough: only '+fmt(left)+' AED is free to use':'Nothing is free to use from earlier months',!enough],...(enough?[]:other(part))]});
+  if(!src)return false;if(src=='extra'||src=='loan')put('extra',(get(cur,'extra')||0)+(src=='extra'?grown(part):part));else raw('src',src)}
  const ok=put(id,v);if(ok&&src=='loan'){draw();editPay(null,'loan');$('eleft').value=String(part);made=cur+'|'+part+'|'+id}return ok}
 // a typed amount waits here until Save (or Enter) is pressed; the button next to the box turns into Save
 const drafts={};
@@ -352,13 +356,13 @@ function draw(){
  const U=cur>ym(new Date())?[]:unpaid(cur).filter(x=>!get(cur,'s_'+x.i[0])).map(x=>x.i[0]);for(const i of ITEMS)if(i[3]=='out')$('a-'+i[0]).parentNode.classList.toggle('due',U.includes(i[0]));
  drawDue();filterLog();
  const[a,b]=sums(cur),s=Math.round(a)-Math.round(b),g=Math.round(a*S('target')/100);
- $('inc').textContent=fmt(a)+' AED';$('bor').parentNode.hidden=!borrowed(cur);$('bor').textContent=fmt(borrowed(cur))+' AED';$('paid').textContent=fmt(b)+' AED';
- $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?source()=='lock'?'Paid from your untouchable savings':source()=='fund'?'Used from earlier savings':source()=='later'?'Paid before your salary':'Paid more than income':'Saved this month';
+ $('inc').textContent=fmt(a)+' AED';$('bor').parentNode.hidden=!borrowed(cur);$('bor').textContent=fmt(borrowed(cur))+' AED';$('paid').textContent=fmt(b)+' AED';const kp=keepOf(cur);$('kept').parentNode.hidden=!(kp>=.5);$('keptL').textContent='Untouchable ('+S('lock')+'%)';$('kept').textContent='−'+fmt(kp)+' AED';$('canuse').parentNode.hidden=!a;$('canuse').textContent=leftNow()+' AED';
+ $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?source()=='lock'?'Paid more than income':source()=='fund'?'Used from earlier savings':source()=='later'?'Paid before your salary':'Paid more than income':'Saved this month';
  $('saved').textContent=fmt(Math.abs(s))+' AED';$('bar').style.width=(g>0?Math.max(0,Math.min(1,s/g))*100:0)+'%';
  $('target').textContent=a?(s>=g?S('target')+'% target reached!':'Target '+S('target')+'%: '+fmt(g)+' AED ('+fmt(g-s)+' to go)'):'Type your salary to see your target';
  drawOwe();
  const line=(x,y)=>{const d=el('div',null,'tot');d.append(el('span',x),el('strong',y));return d};
- const Z=parts();fund.replaceChildren(line(s<0?'Taken out this month':'Added this month',fmt(Math.abs(s))+' AED'),line(then()?'In the fund'+then():'In the fund now',fmt(Z.f)+' AED'),line('Goal',fmt(S('goal'))+' AED'),...(S('lock')?[line('Untouchable',fmt(Z.lock)+' AED'),line('Free to use',fmt(Z.free)+' AED'),...(Z.back>=1?[line('To put back',fmt(Z.back)+' AED')]:[])]:[]),el('small','What you save goes in by itself. What you spend above your income comes out.'+(S('lock')?' '+S('lock')+'% of your own income is untouchable.':'')));
+ const Z=parts();fund.replaceChildren(line(s<0?'Taken out this month':'Added this month',fmt(Math.abs(s))+' AED'),line(then()?'In the fund'+then():'In the fund now',fmt(Z.f)+' AED'),line('Goal',fmt(S('goal'))+' AED'),...(S('lock')?[line('Untouchable',fmt(Z.lock)+' AED'),line('Free to use',fmt(Z.free)+' AED'),...(Z.back>=1?[line('To put back',fmt(Z.back)+' AED')]:[])]:[]),el('small','What you save goes in by itself. What you spend above your income comes out.'+(S('lock')?' '+S('lock')+'% of your own income goes to the untouchable part first, and cannot be used.':'')));
  $('last').textContent=db.backup?'Last backup: '+new Date(db.backup).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'No backup yet';
 }
 // lines of the summary; my family is one line
@@ -401,10 +405,10 @@ function drawTabs(){
  if(tab=='home'){
   const s=Math.round(inc)-Math.round(out),g=Math.round(inc*S('target')/100),d=g>0?Math.max(0,Math.min(1,s/g)):0,H=$('hero');H.className='card'+(s<0?' bad':'');
   const v=ring([[d,'--h'],[1-d,null]],fmt(Math.abs(s)),s<0?'Overspent (AED)':'Saved (AED)',fmt(s)+' AED saved in '+nice(cur));v.style.setProperty('--h','#7fe0a5');
-  H.replaceChildren(v,el('p',!inc&&!out?'Nothing typed yet for '+nice(cur):s<0?source()=='lock'?'More than your income, taken from your untouchable savings':source()=='fund'?fmt(-s)+' AED used from earlier savings':source()=='later'?'Paid before your salary. Type it when you get it':'You paid more than your income':!inc?'Type your salary to see your target':s>=g?'Well done, '+S('target')+'% target reached!':fmt(g-s)+' AED to go to your '+S('target')+'% target'));
+  H.replaceChildren(v,el('p',!inc&&!out?'Nothing typed yet for '+nice(cur):s<0?source()=='lock'?'You paid more than you could use':source()=='fund'?fmt(-s)+' AED used from earlier savings':source()=='later'?'Paid before your salary. Type it when you get it':'You paid more than your income':!inc?'Type your salary to see your target':s>=g?'Well done, '+S('target')+'% target reached!':fmt(g-s)+' AED to go to your '+S('target')+'% target'));
   let owe=0;const Z=parts(),f=Z.f;for(const i of DEBTS){let p=0;for(const k in db.months)p+=get(k,i[0])||0;owe+=Math.max(0,(db.owe[i[0]]||0)-p)*(i[2]=='USD'?S('rate'):1)}
   const box=([a,b,c])=>{const d=el('div',null,'card');d.append(el('small',a),el('b',fmt(b)));if(c)d.append(el('small',c));return d},w=borrowed(cur);
-  $('four1').replaceChildren(...[['Income',inc,w?fmt(w)+' of it is borrowed':''],['Paid',out]].map(box));$('posT').textContent='Savings'+then()+(then()?', and loans':' and loans')+' (AED)';
+  $('four1').replaceChildren(...[['Income',inc,[w?fmt(w)+' of it is borrowed':'',keepOf(cur)>=.5?fmt(keepOf(cur))+' goes to untouchable':''].filter(x=>x).join(', ')],['Paid',out,inc?leftNow()+' left to use':'']].map(box));$('posT').textContent='Savings'+then()+(then()?', and loans':' and loans')+' (AED)';
   $('four').replaceChildren(...[['Safety fund',f],['Loans left now',owe],...(S('lock')?[['Untouchable',Z.lock,S('lock')+'% of your income'],['Free to use',Z.free,'The rest of the fund']]:[])].map(box));
   $('bk').textContent=!db.backup?'No backup yet':Date.now()-db.backup>30*864e5?'Time for a new backup':'Backup is recent'}
  if(tab=='sum'){
