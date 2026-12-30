@@ -275,10 +275,11 @@ async function pay(i,v){const id=i[0],was=get(cur,id)||0;v=v===null?null:cents(v
   if(!await ask({title:'More than you owe',text:'You typed '+amount(v)+' '+i[2]+', but '+name(i)+' has only '+amount(room)+' '+i[2]+' left to pay'+(was?' this month, and that includes the '+amount(was)+' already typed':'')+'. If you owe more, change it with Edit payments.',ok:'Pay '+amount(room)}))return false;v=room}}
  const [a,b]=sums(cur),after=b+(v-was)*(i[2]=='USD'?S('rate'):1);let src=null,part=0;
  if(after>a+.005&&!(a==0&&get(cur,'src')=='later')){part=Math.ceil(cents((after-Math.max(a,b))*100))/100;
-  const[total,keep]=fundRaw(),all=Math.max(0,cents(total-Math.max(0,a-b))),left=Math.max(0,cents(all-keep)),enough=left+.005>=part;
+  // only what earlier months saved can be used, and never more than is there now
+  const[total,keep]=fundRaw(),[old,oldKeep]=fundRaw(cur),all=Math.max(0,cents(Math.min(total-Math.max(0,a-b),old-Math.max(0,b-a)))),left=Math.max(0,cents(Math.min(all-keep,old-Math.max(0,b-a)-oldKeep-a*S('lock')/100))),enough=left+.005>=part;
   src=await ask({title:a?'This is more than your income':'No income typed yet',text:(a?'Income in '+nice(cur)+': '+fmt(a)+' AED. With this payment you have paid '+fmt(after)+' AED.':'You have not typed your income for '+nice(cur)+'.')+' Where do these '+amount(part)+' AED come from?',choices:[
    ...(a?[]:[['later','My salary comes later','I will type it when I get it']]),
-   ['fund','My safety fund',enough?fmt(left)+' AED is free to use':'Only '+fmt(left)+' AED is free to use',!enough],...other(part),...(!enough&&all+.005>=part?[emergency]:[])]});
+   ['fund','My savings from earlier months',enough?'Uses '+amount(part)+' of '+fmt(left)+' AED. Earlier months do not change':left>=1?'Not enough: only '+fmt(left)+' AED is free to use':all>=1?'Your '+fmt(all)+' AED is in the untouchable part':'Nothing is saved in earlier months',!enough],...(!enough&&all+.005>=part?[emergency]:[]),...(enough?[]:other(part))]});
   if(!src)return false;if(src=='extra'||src=='loan')put('extra',(get(cur,'extra')||0)+part);else raw('src',src)}
  else if(get(cur,'src')!='later'&&get(cur,'src')!='lock'){const[total,keep]=fundRaw(),d=(v-was)*(i[2]=='USD'?S('rate'):1);if(total>0&&total-d<keep-.005){const free=Math.max(0,total-keep);part=Math.ceil(cents((d-free)*100))/100;
   src=await ask({title:'This uses your untouchable savings',text:'You keep '+S('lock')+'% of your income. '+(free>=1?'Only '+fmt(free)+' AED is free to use now':'Nothing else is free to use now')+', so this payment is '+amount(part)+' AED too much. Pay less, or say where the money comes from.',choices:[...other(part),emergency]});
@@ -319,7 +320,7 @@ function drawOwe(){let tot=0,h=document.createDocumentFragment();const line=(a,b
 const fund=$('g-fund').appendChild(document.createElement('div'));
 // the safety fund is all that was saved, in every month together; spending more than the income takes it down
 // a part of every income (10%) is untouchable, the rest of the fund is free to use; what you save fills the untouchable part first
-function fundRaw(){let n=0,inc=0;for(const k in db.months){const[a,b]=sums(k);n+=a-b;inc+=a}return[n,inc*S('lock')/100]}
+function fundRaw(before){let n=0,inc=0;for(const k in db.months)if(!before||k<before){const[a,b]=sums(k);n+=a-b;inc+=a}return[n,inc*S('lock')/100]}
 const fundTotal=()=>Math.max(0,fundRaw()[0]);
 function parts(){const[n,want]=fundRaw(),f=Math.max(0,n),lock=Math.min(f,want);return{f,lock,free:f-lock,back:want-lock}}
 function sums(k){let a=0,b=0;for(const i of ITEMS){const v=(get(k,i[0])||0)*(i[2]=='USD'?S('rate'):1);if(i[3]=='in')a+=v;if(i[3]=='out')b+=v}return[a,b]}
@@ -334,7 +335,7 @@ function draw(){
  drawDue();filterLog();
  const[a,b]=sums(cur),s=a-b,g=a*S('target')/100;
  $('inc').textContent=fmt(a)+' AED';$('paid').textContent=fmt(b)+' AED';
- $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?get(cur,'src')=='lock'?'Paid from your untouchable savings':get(cur,'src')=='fund'?'Paid more than income, from your safety fund':get(cur,'src')=='later'?'Paid before your salary':'Paid more than income':'Saved this month';
+ $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?get(cur,'src')=='lock'?'Paid from your untouchable savings':get(cur,'src')=='fund'?'Used from earlier savings':get(cur,'src')=='later'?'Paid before your salary':'Paid more than income':'Saved this month';
  $('saved').textContent=fmt(Math.abs(s))+' AED';$('bar').style.width=(g>0?Math.max(0,Math.min(1,s/g))*100:0)+'%';
  $('target').textContent=a?(s>=g?S('target')+'% target reached!':'Target '+S('target')+'%: '+fmt(g)+' AED ('+fmt(g-s)+' to go)'):'Type your salary to see your target';
  drawOwe();
@@ -377,7 +378,7 @@ function drawTabs(){
  if(tab=='home'){
   const s=inc-out,g=inc*S('target')/100,d=g>0?Math.max(0,Math.min(1,s/g)):0,H=$('hero');H.className='card'+(s<0?' bad':'');
   const v=ring([[d,'--h'],[1-d,null]],fmt(Math.abs(s)),s<0?'Overspent (AED)':'Saved (AED)',fmt(s)+' AED saved in '+nice(cur));v.style.setProperty('--h','#7fe0a5');
-  H.replaceChildren(v,el('p',!inc&&!out?'Nothing typed yet for '+nice(cur):s<0?get(cur,'src')=='lock'?'More than your income, taken from your untouchable savings':get(cur,'src')=='fund'?'More than your income, taken from your safety fund':get(cur,'src')=='later'?'Paid before your salary. Type it when you get it':'You paid more than your income':!inc?'Type your salary to see your target':s>=g?'Well done, '+S('target')+'% target reached!':fmt(g-s)+' AED to go to your '+S('target')+'% target'));
+  H.replaceChildren(v,el('p',!inc&&!out?'Nothing typed yet for '+nice(cur):s<0?get(cur,'src')=='lock'?'More than your income, taken from your untouchable savings':get(cur,'src')=='fund'?fmt(-s)+' AED used from earlier savings':get(cur,'src')=='later'?'Paid before your salary. Type it when you get it':'You paid more than your income':!inc?'Type your salary to see your target':s>=g?'Well done, '+S('target')+'% target reached!':fmt(g-s)+' AED to go to your '+S('target')+'% target'));
   let owe=0;const Z=parts(),f=Z.f;for(const i of DEBTS){let p=0;for(const k in db.months)p+=get(k,i[0])||0;owe+=Math.max(0,(db.owe[i[0]]||0)-p)*(i[2]=='USD'?S('rate'):1)}
   $('four').replaceChildren(...[['Income',inc],['Paid',out],['Loans left',owe],['Safety fund',f],...(S('lock')?[['Untouchable savings',Z.lock],['Free savings',Z.free]]:[])].map(([a,b])=>{const c=el('div',null,'card');c.append(el('small',a+' (AED)'),el('b',fmt(b)));return c}));
   $('bk').textContent=!db.backup?'No backup yet':Date.now()-db.backup>30*864e5?'Time for a new backup':'Backup is recent'}
