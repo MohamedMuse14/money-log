@@ -86,6 +86,11 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--in);border:1px 
 #edit label{display:block;margin:12px 0 4px;color:var(--soft);font-size:14.5px}#edit{max-height:92vh;overflow:auto}
 .pay{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.pay:first-child{border-top:0}.pay div{min-width:0;overflow-wrap:anywhere}.pay b{font-weight:500}.pay small{display:block}.pay button{flex:none;min-height:42px;color:var(--blue)}
 #doneList details{border-top:1px solid var(--line)}#doneList details:first-child{border-top:0}#doneList summary{flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:8px 0}#doneList summary span::before{content:'✓ ';color:var(--good)}
+.back{min-height:42px;padding:4px 14px 4px 10px;margin-bottom:12px;color:var(--blue)}#moreBack .back{margin-bottom:12px}
+input[type=search]{background:var(--card);border-color:var(--line);-webkit-appearance:none;appearance:none}#pq{margin-top:4px}#findBox select{background:var(--card);border-color:var(--line)}
+#chips{display:flex;gap:8px;margin:10px 0 4px}#chips button{flex:1;min-height:42px;padding:4px 8px;border-radius:99px;font-size:15px;color:var(--soft)}#chips button[aria-pressed=true]{background:var(--tint);color:var(--blue);border-color:var(--blue);font-weight:600}
+.hit{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0;text-align:left;font-weight:400}.hit span{min-width:0;overflow-wrap:anywhere}.hit .r{flex:none;text-align:right;font-variant-numeric:tabular-nums}.hit b{font-weight:500}.hit .r b{font-weight:600}.hit small{display:block}.hit:active{background:var(--tint)}
+#paidHome .tot h2{margin:0}#paidHome .tot{padding-bottom:10px}.flash{background:var(--tint);box-shadow:0 0 0 8px var(--tint);border-radius:4px}
 #payBtns{padding-top:14px;border-top:1px solid var(--line)}#newLoan{width:100%;margin-bottom:12px}
 @media (min-width:420px){.two{grid-template-columns:1fr 1fr}}
 /* the look: quiet cards, one navy, one blue for actions, pale yellow only where you can type */
@@ -117,7 +122,7 @@ svg.i{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #msg{background:var(--navy);box-shadow:0 8px 30px #0004;font-weight:500}
 dialog{border:0;border-radius:16px;box-shadow:0 20px 60px #0005}dialog::backdrop{background:#0b1826a6}
 #pin{background:var(--navy);color:#fff}#pin input{color:var(--ink)}#pin #pinlost{background:none;border-color:#ffffff40;color:#dbe5f0}#pin #pinmsg{color:#ffb4ad!important}
-@media (prefers-color-scheme:dark){#hero:not(.bad){background:#15304d}.pay button,.row>button,td button,#go button svg,#tabs button[aria-selected=true]{color:#8db9f5}}
+@media (prefers-color-scheme:dark){#hero:not(.bad){background:#15304d}.back,#chips button[aria-pressed=true],.pay button,.row>button,td button,#go button svg,#tabs button[aria-selected=true]{color:#8db9f5}}
 /* a wide window (PC): menu on the left, cards side by side. Phones keep the layout above. */
 @media (min-width:1000px){
 body{padding:0 0 32px 224px;font-size:17px}
@@ -131,9 +136,10 @@ button{cursor:pointer}main button:hover{border-color:var(--blue)}
 section{display:grid;gap:18px;align-items:start}
 #t-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
 #t-pay{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}#t-pay>.card:first-child{grid-row:1/9}#newLoan{max-width:340px;margin:0}
-#t-more{display:block;columns:2;column-gap:18px}#t-more .card{break-inside:avoid;margin-bottom:18px}
-#t-home{grid-template-columns:minmax(300px,2fr) minmax(0,3fr);grid-template-rows:auto auto auto 1fr}
-#t-home>*{grid-column:2;margin:0}#hero{grid-column:1;grid-row:1/5;align-self:stretch;display:grid;place-content:center;justify-items:center}#hero .ring{width:min(300px,26vw);height:min(300px,26vw)}#hero p{font-size:19px}
+#t-more{display:block;columns:2;column-gap:18px}#moreBack{column-span:all}#t-find{grid-template-columns:minmax(280px,2fr) minmax(0,3fr)}#findBox .two{grid-template-columns:1fr}.back{justify-self:start}
+#t-more .card{break-inside:avoid;margin-bottom:18px}
+#t-home{grid-template-columns:minmax(300px,2fr) minmax(0,3fr);grid-template-rows:auto auto auto auto 1fr}
+#t-home>*{grid-column:2;margin:0}#hero{grid-column:1;grid-row:1/6;align-self:start;position:sticky;top:100px;min-height:480px;display:grid;place-content:center;justify-items:center}#hero .ring{width:min(300px,26vw);height:min(300px,26vw)}#hero p{font-size:19px}
 .four{gap:18px}.four .card{padding:18px}.four b{font-size:30px}#go{gap:18px}#go button{padding:18px 20px}#g-out .sub .note:hover{border-color:var(--line)}
 #t-log{grid-template-columns:minmax(300px,2fr) minmax(0,5fr);grid-template-rows:repeat(7,auto) 1fr}
 #t-log>*{grid-column:1}#t-log>#g-out{grid-column:2;grid-row:1/9}
@@ -155,7 +161,8 @@ dialog{width:480px;padding:24px}
 <div class="card" id="dueHome" hidden></div>
 <p id="syncHome" style="text-align:center" hidden></p>
 <div class="four" id="four"></div>
-<div id="go"><button class="main" data-go="log">+ Add income or payment</button><button data-go="sum">Summary<small>Where the money goes</small></button><button data-go="year">Year<small>All 12 months</small></button><button data-go="loans">Loans<small>What is left to pay</small></button><button data-go="more">Backup and settings<small id="bk"></small></button></div>
+<div class="card" id="paidHome" hidden></div>
+<div id="go"><button class="main" data-go="log">+ Add income or payment</button><button data-go="sum">Summary<small>Where the money goes</small></button><button data-go="year">Year<small>All 12 months</small></button><button data-go="loans">Loans<small>What is left to pay</small></button><button data-go="find">Search<small>Find any payment</small></button><button data-go="pay">Payments and loans<small>Add, edit or remove</small></button><button data-go="more">Backup and settings<small id="bk"></small></button></div>
 </section>
 <section id="t-log" hidden>
 <div class="card" id="lock" hidden><p id="locktext"></p><button id="unlock"></button></div>
@@ -163,7 +170,7 @@ dialog{width:480px;padding:24px}
 <div class="card"><div class="tot"><span>Income</span><strong id="inc"></strong></div><div class="tot"><span>Paid</span><strong id="paid"></strong></div></div>
 <div class="card" id="due" hidden></div>
 <div class="card" id="g-in"><h2>Money in</h2></div>
-<div class="card" id="g-out"><h2>Money paid</h2><div class="btns two" id="payBtns"><button id="newPay">+ New payment or loan</button><button id="editPays">Edit payments</button></div></div>
+<div class="card" id="g-out"><h2>Money paid</h2><input type="search" id="lq" autocomplete="off" aria-label="Search the payments below" placeholder="Search a payment"><div id="chips" role="group" aria-label="Show"><button data-f="">All</button><button data-f="paid">Paid</button><button data-f="not">Not paid</button></div><p id="lnone" hidden>Nothing to show here.</p><div class="btns two" id="payBtns"><button id="newPay">+ New payment or loan</button><button id="editPays">Edit payments</button></div></div>
 <div class="card" id="g-fund"><h2>Safety fund</h2></div>
 <div class="card" id="clearCard"><button class="red" id="clear"></button><button id="undo" style="width:100%" hidden></button></div>
 </section>
@@ -181,11 +188,16 @@ dialog{width:480px;padding:24px}
 <div class="card" id="doneCard" hidden><h2>Finished loans</h2><div id="doneList"></div></div>
 </section>
 <section id="t-pay" hidden>
-<div class="card"><h2>Payments and loans</h2><button class="main" id="newPay2" style="width:100%;margin-bottom:8px">+ New payment or loan</button><div id="paylist"></div></div>
+<div class="card"><button class="back" data-back>‹ Back</button><h2>Payments and loans</h2><button class="main" id="newPay2" style="width:100%;margin-bottom:8px">+ New payment or loan</button><input type="search" id="pq" autocomplete="off" aria-label="Search payments and loans" placeholder="Search a payment or loan"><p id="pnone" hidden>Nothing found with this name.</p><div id="paylist"></div></div>
 <div class="card" id="payfin" hidden><h2>Finished loans</h2><div id="payfinlist"></div></div>
 <div class="card" id="payoff" hidden><h2>Removed</h2><div id="payofflist"></div></div>
 </section>
+<section id="t-find" hidden>
+<div class="card" id="findBox"><button class="back" data-back>‹ Back</button><h2>Search</h2><input type="search" id="fq" autocomplete="off" aria-label="Search" placeholder="Name, note or month"><div class="two btns" style="margin-top:8px"><select id="fkind" aria-label="What to show"><option value="">Everything</option><option value="in">Income only</option><option value="out">Payments only</option><option value="loan">Loans only</option><option value="note">With a note</option></select><select id="fyear" aria-label="Year"></select></div></div>
+<div class="card" id="findOut"><p id="fsum" role="status"></p><div id="flist"></div></div>
+</section>
 <section id="t-more" hidden>
+<div id="moreBack"><button class="back" data-back>‹ Back</button></div>
 <div class="card"><h2>Same numbers on phone and PC</h2><p id="syncState" role="status"></p>
 <div id="syncOff"><p><small>Your numbers are kept in a private project on your own GitHub. Do this once on each device, with the same key.</small></p><ol style="padding-left:22px;margin:6px 0"><li><a id="mkrepo" target="_blank" rel="noopener">Make the private project</a></li><li><a id="mkkey" target="_blank" rel="noopener">Make the key</a></li><li><label for="key">Paste the key here</label></li></ol><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="main" id="connect" style="width:100%;margin-top:8px">Connect this device</button></div>
 <div id="syncOn" class="btns" hidden><button id="syncNow">Update now</button><button id="disconnect">Disconnect this device</button></div></div>
@@ -199,7 +211,7 @@ dialog{width:480px;padding:24px}
 </main>
 <nav id="tabs"><div role="tablist"><button role="tab" data-t="home">Home</button><button role="tab" data-t="log">Log</button><button role="tab" data-t="sum">Summary</button><button role="tab" data-t="year">Year</button><button role="tab" data-t="loans">Loans</button></div></nav>
 <div id="msg" role="status" hidden></div>
-<dialog id="edit"><form id="eform" novalidate><h2 id="et" style="margin:0 0 6px;font-size:19px"></h2>
+<dialog id="edit"><form id="eform" novalidate><button type="button" class="back" id="eback">‹ Back</button><h2 id="et" style="margin:0 0 6px;font-size:19px"></h2>
 <label for="ename">Name</label><input id="ename" maxlength="30" autocomplete="off" placeholder="For example: Car loan">
 <div id="ekindbox"><label for="ekind">What is it?</label><select id="ekind"><option value="loan">A loan that I pay back</option><option value="pay">A payment, with nothing owed</option></select></div>
 <div id="ecurbox"><label for="ecur">Money</label><select id="ecur"><option value="AED">AED (dirham)</option><option value="USD">USD (dollar)</option></select></div>
@@ -267,7 +279,7 @@ function draw(){
  for(const i of ITEMS){const e=$('a-'+i[0]),r=e.parentNode,v=get(cur,i[0]);e.value=v==null?'':v.toLocaleString('en-US');e.disabled=L;r.querySelector('button').disabled=L;r.querySelector('button').style.visibility=L?'hidden':'';r.querySelector('span').textContent=name(i);r.querySelector('button').setAttribute('aria-label','Add to '+name(i));r.hidden=(off(i[0])||done(i))&&v==null&&!get(cur,'n_'+i[0])}
  drawTabs();
  for(const i of ITEMS)if(i[3]=='out'){const[x,y]=$('a-'+i[0]).parentNode.querySelector('.sub').children,p=!!get(cur,'p_'+i[0]),n=get(cur,'n_'+i[0]);x.textContent=p?'✓ Paid':'Paid?';x.setAttribute('aria-pressed',p);x.setAttribute('aria-label',name(i)+(p?': paid':': mark as paid'));y.textContent=n||'+ Note';y.setAttribute('aria-label',(n?'Note: '+n+'. Change note for ':'Add a note for ')+name(i));x.disabled=y.disabled=L;y.hidden=L&&!n;x.hidden=L&&!p}
- drawDue();
+ drawDue();filterLog();
  const[a,b]=sums(cur),s=a-b,g=a*S('target')/100;
  $('inc').textContent=fmt(a)+' AED';$('paid').textContent=fmt(b)+' AED';
  $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?'Paid more than income':'Saved this month';
@@ -304,7 +316,7 @@ function drawDue(){const D=dues(),any=LINES.some(l=>!gone(l)&&db.lim[l[0]]>0&&l[
 const key=(c,x)=>{const s=el('span'),k=el('i',null,'k');k.style.background='var('+c+')';s.append(k,x);return s};
 function drawTabs(){
  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t==tab);
- for(const x of ['home','log','sum','year','loans','more','pay'])$('t-'+x).hidden=x!=tab;
+ for(const x of ['home','log','sum','year','loans','more','pay','find'])$('t-'+x).hidden=x!=tab;
  if(tab=='year')$('month').textContent=cur.slice(0,4);
  const [inc,out]=sums(cur),last=shift(cur,-1),empty=x=>el('p',x);
  const has=Object.values(db.months[cur]||{}).some(v=>v),back=undo&&undo.k==cur&&!has;
@@ -331,14 +343,39 @@ function drawTabs(){
   for(let n=1;n<13;n++){const k=y+'-'+String(n).padStart(2,'0'),[i,o]=sums(k);a+=i;b+=o;const go=el('button',new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short'}));go.setAttribute('aria-label','Open '+nice(k));go.onclick=()=>{cur=k;show('log')};R.push([go,i,o,i-o,i?Math.round((i-o)/i*100)+'%':''])}
   $('yeart').textContent='All of '+y+' (AED)';const T=table(['Month','Income','Paid','Saved','%'],[...R,['Total',a,b,a-b,a?Math.round((a-b)/a*100)+'%':'']],1);
   if(ym(new Date()).startsWith(y))T.tBodies[0].rows[new Date().getMonth()].className='now';$('year').replaceChildren(T)}
+ if(tab=='home')drawPaid();if(tab=='find')drawFind();
  if(tab=='pay')drawPay();if(tab=='loans')drawDone();
  if(tab=='loans')$('loans').replaceChildren(...DEBTS.filter(i=>db.owe[i[0]]>0&&!done(i)).map(i=>{const st=db.owe[i[0]],P=Object.keys(db.months).sort().filter(k=>get(k,i[0])>0);let left=st;const rows=P.map(k=>{const v=get(k,i[0]);left=Math.max(0,left-v);return[new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}),v,left]});
   const c=el('div',null,'card');c.append(el('h2',label(i)+' ('+i[2]+')'),ring([[st-left,'--c2'],[left,'--c1']],fmt(left),'Left ('+i[2]+')','Paid '+fmt(st-left)+' of '+fmt(st)),el('p','Paid '+fmt(st-left)+' of '+fmt(st)+' '+i[2]));
   if(left>0&&P.length){const av=P.slice(-3).reduce((n,k)=>n+get(k,i[0]),0)/Math.min(3,P.length),m=Math.ceil(left/av);c.append(el('p','At about '+fmt(av)+' a month, it is finished in '+m+(m==1?' month.':' months.')))}
   if(!left)c.append(el('p','All paid!'));if(rows.length)c.append(table(['Month','Paid','Left'],rows));const ed=el('button','Edit '+label(i));ed.style.cssText='width:100%;margin-top:12px';ed.onclick=()=>editPay(i);c.append(ed);return c}));
 }
-function show(t){if(document.activeElement)document.activeElement.blur();tab=t;draw();scrollTo(0,0)}
-const ICON={home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',log:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',sum:'M12 3v9h9A9 9 0 1 1 12 3zM16 3.6A9 9 0 0 1 20.4 8H16z',year:'M4 6h16v14H4zM4 10.5h16M8 3.5V7M16 3.5V7',loans:'M3 6h18v12H3zM3 10h18M7 14.5h4',more:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'};
+// each page is a step in the browser, so the phone's own back button works too
+let depth=0;function show(t,old){if(document.activeElement)document.activeElement.blur();if(!old&&t!=tab)history.pushState({t,n:++depth},'');if(t!=tab){lf='';for(const x of ['lq','pq'])$(x).value=''}tab=t;draw();scrollTo(0,0)}
+history.replaceState({t:'home',n:0},'');addEventListener('popstate',e=>{const x=e.state||{};depth=x.n||0;if($('edit').open)$('edit').close();show(x.t||'home',1)});
+for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>depth>0?history.back():show('home',1);
+// one line for one payment in one month; pressing it opens that month in the log
+function hit(k,i,month){const v=get(k,i[0])||0,n=get(k,'n_'+i[0]),b=el('button',null,'hit'),l=el('span'),r=el('span',null,'r');l.append(el('b',name(i)));const sub=[month?nice(k):'',n||''].filter(x=>x).join(', ');if(sub)l.append(el('small',sub));r.append(el('b',fmt(v*(i[2]=='USD'?S('rate'):1))+' AED'));if(i[2]=='USD')r.append(el('small',v.toLocaleString('en-US')+' USD'));b.append(l,r);
+ b.onclick=()=>{cur=k;show('log');const e=$('a-'+i[0]);if(e){const w=e.parentNode;w.scrollIntoView({block:'center'});w.classList.add('flash');setTimeout(()=>w.classList.remove('flash'),1600)}};return b}
+// what was paid this month, the newest first
+let allPaid=false;function drawPaid(){const L=ITEMS.filter(i=>i[3]=='out'&&get(cur,i[0])>0).sort((a,b)=>(db.t['m|'+cur+'|'+b[0]]||0)-(db.t['m|'+cur+'|'+a[0]]||0)),H=$('paidHome');H.hidden=!L.length;if(!L.length)return;
+ const top=el('div',null,'tot');top.append(el('h2','Paid in '+nice(cur)),el('strong',fmt(sums(cur)[1])+' AED'));H.replaceChildren(top,...(allPaid?L:L.slice(0,5)).map(i=>hit(cur,i)));
+ if(L.length>5){const m=el('button',allPaid?'Show less':'Show all '+L.length);m.style.cssText='width:100%;margin-top:8px';m.onclick=()=>{allPaid=!allPaid;drawPaid()};H.append(m)}}
+// search in every month
+const low=x=>String(x).toLowerCase().trim();let more=60;
+function drawFind(){const Y=[...new Set(Object.keys(db.months).filter(k=>Object.keys(db.months[k]).length).map(k=>k.slice(0,4)))].sort().reverse(),y0=$('fyear').value;$('fyear').replaceChildren(...[['','All years'],...Y.map(y=>[y,y])].map(([v,x])=>{const o=el('option',x);o.value=v;return o}));$('fyear').value=Y.includes(y0)?y0:'';
+ const q=low($('fq').value),kind=$('fkind').value,yr=$('fyear').value,R=[];for(const k of Object.keys(db.months).sort().reverse()){if(yr&&!k.startsWith(yr))continue;for(const i of ITEMS){const v=get(k,i[0]),n=get(k,'n_'+i[0]);if(!v&&!n)continue;if(kind=='in'||kind=='out'?i[3]!=kind:kind=='loan'?!isLoan(i[0]):kind=='note'?!n:0)continue;if(q&&!low(name(i)+' '+(n||'')+' '+nice(k)).includes(q))continue;R.push([k,i])}}
+ const sum=d=>R.filter(x=>x[1][3]==d).reduce((n,[k,i])=>n+(get(k,i[0])||0)*(i[2]=='USD'?S('rate'):1),0),a=sum('in'),b=sum('out');
+ $('fsum').textContent=!R.length?'Nothing found.':R.length+' found'+(b?', paid '+fmt(b)+' AED':'')+(a?', income '+fmt(a)+' AED':'');$('flist').replaceChildren(...R.slice(0,more).map(([k,i])=>hit(k,i,1)));
+ if(R.length>more){const m=el('button','Show more');m.style.cssText='width:100%;margin-top:8px';m.onclick=()=>{more+=60;drawFind()};$('flist').append(m)}}
+$('fq').oninput=$('fkind').onchange=$('fyear').onchange=()=>{more=60;drawFind()};
+// the list in the log: search by name, all, paid, or not paid yet
+let lf='';function filterLog(){const q=low($('lq').value);let n=0;for(const i of ITEMS)if(i[3]=='out'){const r=$('a-'+i[0]).parentNode,v=get(cur,i[0]),p=v>0||!!get(cur,'p_'+i[0]),gone=(off(i[0])||done(i))&&v==null&&!get(cur,'n_'+i[0]);r.hidden=gone||(lf=='paid'?!p:lf=='not'?p:false)||(!!q&&!low(name(i)+' '+(get(cur,'n_'+i[0])||'')).includes(q));if(!r.hidden)n++}
+ $('lnone').hidden=n>0;for(const b of document.querySelectorAll('#chips button'))b.setAttribute('aria-pressed',b.dataset.f==lf)}
+$('lq').oninput=filterLog;for(const b of document.querySelectorAll('#chips button'))b.onclick=()=>{lf=b.dataset.f;filterLog()};
+function filterPay(){const q=low($('pq').value);let n=0;for(const d of document.querySelectorAll('#t-pay .pay')){d.hidden=!!q&&!low(d.querySelector('b').textContent).includes(q);if(!d.hidden)n++}$('pnone').hidden=n>0}
+$('pq').oninput=filterPay;
+const ICON={home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',log:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',sum:'M12 3v9h9A9 9 0 1 1 12 3zM16 3.6A9 9 0 0 1 20.4 8H16z',year:'M4 6h16v14H4zM4 10.5h16M8 3.5V7M16 3.5V7',loans:'M3 6h18v12H3zM3 10h18M7 14.5h4',find:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5',pay:'M4 6h11M4 12h11M4 18h7M18.5 13v7M15 16.5h7',more:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'};
 for(const b of document.querySelectorAll('#tabs button,#go button:not(.main)')){const N='http://www.w3.org/2000/svg',v=document.createElementNS(N,'svg'),p=document.createElementNS(N,'path');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('class','i');v.setAttribute('aria-hidden','true');p.setAttribute('d',ICON[b.dataset.t||b.dataset.go]);v.append(p);b.prepend(v)}
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>show(b.dataset.t);
 for(const b of document.querySelectorAll('#go button'))b.onclick=()=>show(b.dataset.go);
@@ -366,7 +403,7 @@ function drawDone(){const D=DEBTS.filter(done);$('doneCard').hidden=!D.length;$(
   const e=el('button','Edit '+label(i));e.style.cssText='width:100%;margin:8px 0';e.onclick=()=>editPay(i);x.append(h,table(['Month','Paid'],[...P.map(k=>[nice(k),get(k,i[0])]),['Total',paidAll(i[0])]],1),e);return x}))}
 function drawPay(){const row=i=>{const id=i[0],d=el('div',null,'pay'),t=el('div'),b=el('button',off(id)?'Bring back':'Edit');t.append(el('b',name(i)),el('small',[i[2],i[3]=='in'?'income':isLoan(id)?'loan, '+fmt(leftOf(i))+' left':'payment',oneLim(id)&&db.lim[id]?fmt(db.lim[id])+' a month':''].filter(x=>x).join(', ')));b.setAttribute('aria-label',(off(id)?'Bring back ':'Edit ')+name(i));
   b.onclick=()=>{if(!off(id))return editPay(i);if(custom(id))db.own[id]=db.own[id].replace('|off','');else delete db.own[id];if(store())say(name(i)+' is back');fill();draw()};d.append(t,b);return d};
- const fin=ITEMS.filter(done),on=ITEMS.filter(i=>!off(i[0])&&!done(i)),out=ITEMS.filter(i=>off(i[0]));$('paylist').replaceChildren(...on.map(row));$('payfin').hidden=!fin.length;$('payfinlist').replaceChildren(...fin.map(row));$('payoff').hidden=!out.length;$('payofflist').replaceChildren(...out.map(row))}
+ const fin=ITEMS.filter(done),on=ITEMS.filter(i=>!off(i[0])&&!done(i)),out=ITEMS.filter(i=>off(i[0]));$('paylist').replaceChildren(...on.map(row));$('payfin').hidden=!fin.length;$('payfinlist').replaceChildren(...fin.map(row));$('payoff').hidden=!out.length;$('payofflist').replaceChildren(...out.map(row));filterPay()}
 let editing=null;
 const loanRow=()=>{$('eowe').hidden=$('ekind').value!='loan'};
 function editPay(i,kind){editing=i||null;picked=!!kind;const id=i&&i[0],mine=!i||custom(id),loan=i?isLoan(id):kind=='loan';
@@ -387,7 +424,7 @@ $('eform').onsubmit=e=>{e.preventDefault();const bad=x=>{$('eerr').textContent=x
  if(loan&&(!i||$('eleft').value!==$('eleft').old)){if(left===null)delete db.owe[id];else db.owe[id]=Math.round((left+paidAll(id))*100)/100}
  if(!$('elimbox').hidden){if(lim)db.lim[id]=lim;else delete db.lim[id]}
  $('edit').close();if(store())say(i?'Saved':n+' is added');fill();draw()};
-$('ecancel').onclick=()=>$('edit').close();
+$('ecancel').onclick=$('eback').onclick=()=>$('edit').close();
 $('eoff').onclick=async()=>{const i=editing,id=i[0],used=usedIn(id);$('edit').close();
  if(!await ask({title:'Remove '+name(i)+'?',text:used?'It leaves your list'+(isLoan(id)?' and your loans':'')+'. What you already paid stays in those months, and you can bring it back.':custom(id)?'Nothing was paid in it, so it is deleted.':'It leaves your list. You can bring it back.',ok:'Remove'}))return;
  if(custom(id)){if(used)db.own[id]=db.own[id].replace(/(\|off)?$/,'|off');else for(const p of ['own','names','owe','lim'])delete db[p][id]}else db.own[id]='off';
