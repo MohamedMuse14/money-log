@@ -165,6 +165,7 @@ dialog{width:480px;padding:24px}
 #g-out .row.due{border-color:var(--bad)}#g-out .row.due label::after{content:'Must pay';display:inline-block;margin-left:4px;font-size:13px;font-weight:600;color:var(--bad)}
 #eform #emustbox{display:flex;gap:12px;align-items:center;margin:12px 0 4px;min-height:44px}#eform #emustbox[hidden]{display:none}#eform #emust{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--blue)}#emustbox small{display:block}
 @media (min-width:1000px){#t-home{grid-template-rows:repeat(5,auto) 1fr}#hero{grid-row:1/7}}
+.row>button.save,#g-out .row>button.save{background:var(--blue);color:#fff;border-color:var(--blue);font-size:15px;font-weight:600}input.new,input.new:focus{border-color:var(--blue);background:var(--card);box-shadow:inset 0 0 0 1px var(--blue)}.sv{display:flex;gap:8px}.sv input{flex:1;min-width:0}.sv button{width:auto;margin:0;flex:none;min-width:76px}
 </style>
 </head>
 <body>
@@ -263,7 +264,7 @@ let t;function say(s){$('msg').textContent=s;$('msg').hidden=false;clearTimeout(
 // "1,200" and "1200.5" are numbers; anything else is refused
 function num(s){s=String(s).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/٫/g,'.').replace(/[,\s٬]/g,'');if(s==='')return null;return /^\d*\.?\d+$|^\d+\.$/.test(s)?+s:NaN}
 const get=(k,id)=>(db.months[k]||{})[id];
-function put(id,v){const m=db.months[cur]||(db.months[cur]={});if(v===null)delete m[id];else m[id]=Math.round(v*100)/100;if(!v)delete m['p_'+id];if(m.src){const[x,y]=sums(cur);const[n,k]=fundRaw();if(m.src=='lock'?n>=k-.005:y<=x||m.src=='later'&&x>0)delete m.src}const ok=store(),i=by(id);if(ok&&v&&done(i))setTimeout(()=>say('Well done! '+name(i)+' is finished and moved to Finished loans.'),0);return ok}
+function put(id,v){const m=db.months[cur]||(db.months[cur]={});if(v===null)delete m[id];else m[id]=Math.round(v*100)/100;if(!v)delete m['p_'+id];else autoPaid(by(id));if(m.src){const[x,y]=sums(cur);const[n,k]=fundRaw();if(m.src=='lock'?n>=k-.005:y<=x||m.src=='later'&&x>0)delete m.src}const ok=store(),i=by(id);if(ok&&v&&done(i))setTimeout(()=>say('Well done! '+name(i)+' is finished and moved to Finished loans.'),0);return ok}
 function raw(id,v){const m=db.months[cur]||(db.months[cur]={});if(v==null||v==='')delete m[id];else m[id]=v;return store()}
 // every payment passes here first: not more than what is left of a loan, and not more than the income without saying where the money is from
 const cents=n=>Math.round(n*100)/100,amount=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
@@ -283,13 +284,22 @@ async function pay(i,v){const id=i[0],was=get(cur,id)||0;v=v===null?null:cents(v
   src=await ask({title:'This uses your untouchable savings',text:'You keep '+S('lock')+'% of your income. '+(free>=1?'Only '+fmt(free)+' AED is free to use now':'Nothing else is free to use now')+', so this payment is '+amount(part)+' AED too much. Pay less, or say where the money comes from.',choices:[...other(part),emergency]});
   if(!src)return false;if(src=='lock')raw('src','lock');else put('extra',(get(cur,'extra')||0)+part)}}
  const ok=put(id,v);if(ok&&src=='loan'){draw();editPay(null,'loan');$('eleft').value=String(part)}return ok}
-// nothing typed in a box is saved before the user says Save
-async function sure(what,v,was,unit){const w=x=>x==null?'empty':amount(x)+(unit?' '+unit:'');return await ask({title:v==null?'Empty this box?':'Save this amount?',text:what+': '+w(v)+'.'+(was==null?'':' Before: '+w(was)+'.'),ok:v==null?'Empty it':'Save',quick:1})!==null}
-async function tick(i){const id='p_'+i[0];if(get(cur,id)){if(raw(id,null))say('Not paid yet');draw();return}
+// a typed amount waits here until Save (or Enter) is pressed; the button next to the box turns into Save
+const drafts={};
+function field(e,btn,key,saved,save,idle){const dirty=()=>key() in drafts,look=()=>{const d=dirty();e.classList.toggle('new',d);btn.classList.toggle('save',d);if(idle){btn.textContent=d?'Save':'+';btn.setAttribute('aria-label',(d?'Save ':'Add to ')+idle())}else btn.hidden=!d};
+ const commit=async()=>{if(!dirty())return false;const k=key(),v=num(e.value);if(Number.isNaN(v)){say('Numbers only, please');e.focus();return false}delete drafts[k];e.blur();const ok=await save(v);if(ok)say('Saved');fill();draw();if(waiting==1)setTimeout(fresh,1500);return ok};
+ e.oninput=()=>{const t=e.value.trim();if(t===saved()||(num(t)||0)===(num(saved())||0)&&!Number.isNaN(num(t)))delete drafts[key()];else drafts[key()]=e.value;look()};
+ e.onkeydown=x=>{if(x.key=='Enter')commit();else if(x.key=='Escape'&&dirty()){delete drafts[key()];paint()}};btn.onmousedown=x=>{if(dirty())x.preventDefault()};
+ const paint=()=>{e.value=dirty()?drafts[key()]:saved();look()};return{paint,commit,dirty}}
+const left=()=>{const n=Object.keys(drafts).length;if(n)say(n==1?'1 amount is typed but not saved':n+' amounts are typed but not saved')};
+// a payment is marked as paid by itself once its usual amount is reached, or at once if it has none
+function autoPaid(i){const m=db.months[cur],l=LINES.find(l=>l.includes(i[0])),lim=l&&db.lim[l[0]]||0;if(i[3]=='out'&&m&&m[i[0]]>0&&(!lim||aed(cur,l)+.5>=lim*(by(l[0])[2]=='USD'?S('rate'):1)))m['p_'+i[0]]=1}
+async function tick(i){const id='p_'+i[0],F=FIELD[i[0]];if(F&&F.dirty()){if(!await F.commit()||!get(cur,i[0]))return;if(raw(id,1))say('Paid');draw();return}if(get(cur,id)){if(raw(id,null))say('Not paid yet');draw();return}
  if(!get(cur,i[0])){const l=db.lim[i[0]],s=await ask({title:name(i)+': how much did you pay?',text:'In '+i[2]+'.'+(l?' Your usual amount is already there.':''),ok:'Paid',input:1,value:l?String(l):''});if(s===null)return;const v=num(s);if(!v){say('Type an amount, please');return}if(!await pay(i,v)){draw();return}}
  if(raw(id,1))say('Paid');draw()}
 async function note(i){const id='n_'+i[0],s=await ask({title:'Note for '+name(i),text:nice(cur)+', for example: hospital. Leave it empty to remove the note.',ok:'Save',input:1,words:1,value:get(cur,id)||''});if(s===null)return;if(raw(id,s.trim().slice(0,60)))say('Saved');draw()}
 const locked=()=>cur<ym(new Date())&&!db.open[cur];
+const FIELD={};
 function addRow(i){
  const r=document.createElement('div');r.className='row';
  r.innerHTML='<label for="a-'+i[0]+'"><span></span> <small>'+i[2]+'</small></label><input class="amt" id="a-'+i[0]+'" inputmode="decimal" autocomplete="off" placeholder="0"><button>+</button>';
@@ -297,14 +307,14 @@ function addRow(i){
   d.firstChild.onclick=()=>tick(i);d.lastChild.onclick=()=>note(i)}
  $('g-'+i[3]).append(r);
  const inp=r.querySelector('input');
- inp.onchange=async()=>{const v=num(inp.value);if(Number.isNaN(v)){say('Numbers only, please');draw();return}const k=cur,was=get(k,i[0])??null;if((v||null)===(was||null)){draw();return}const yes=await sure(name(i)+', '+nice(k),v,was,i[2]);cur=k;if(!yes)say('Not saved');else if(await pay(i,v))say('Saved');draw()};
- r.querySelector('button').onclick=async()=>{const s=await ask({title:'Add to '+name(i),text:'Now: '+(get(cur,i[0])||0).toLocaleString('en-US')+' '+i[2]+'. Type the new payment.',ok:'Add',input:1});if(s===null)return;const v=num(s);if(v===null||Number.isNaN(v)){say('Numbers only, please');return}if(await pay(i,(get(cur,i[0])||0)+v))say('Added');draw()};
+ const B=r.querySelector('button'),F=FIELD[i[0]]=field(inp,B,()=>cur+'|'+i[0],()=>{const v=get(cur,i[0]);return v==null?'':v.toLocaleString('en-US')},v=>pay(i,v),()=>name(i));
+ B.onclick=async()=>{if(F.dirty())return F.commit();const s=await ask({title:'Add to '+name(i),text:'Now: '+(get(cur,i[0])||0).toLocaleString('en-US')+' '+i[2]+'. Type the new payment.',ok:'Add',input:1});if(s===null)return;const v=num(s);if(v===null||Number.isNaN(v)){say('Numbers only, please');return}if(await pay(i,(get(cur,i[0])||0)+v))say('Added');draw()};
 }
 let DEBTS=[];
-function addStart(i){const n=document.createElement('div');n.style.margin='8px 0';n.innerHTML='<label for="s-'+i[0]+'"></label><input class="amt" id="s-'+i[0]+'" inputmode="decimal" autocomplete="off" placeholder="0">';const e=n.querySelector('input');e.onchange=async()=>{const v=num(e.value),was=db.owe[i[0]]??null;if(Number.isNaN(v)){say('Numbers only, please')}else if(v===was){}else if(!await sure(label(i)+', at the start',v,was,i[2]))say('Not saved');else{if(v===null)delete db.owe[i[0]];else db.owe[i[0]]=v;if(store())say('Saved')}draw()};$('starts').append(n)}
+function addStart(i){const n=document.createElement('div');n.style.margin='8px 0';n.innerHTML='<label for="s-'+i[0]+'"></label><div class="sv"><input class="amt" id="s-'+i[0]+'" inputmode="decimal" autocomplete="off" placeholder="0"><button class="main" hidden>Save</button></div>';const e=n.querySelector('input'),b=n.querySelector('button');const F=FIELD['s-'+i[0]]=field(e,b,()=>'s-'+i[0],()=>db.owe[i[0]]==null?'':db.owe[i[0]].toLocaleString('en-US'),v=>{if(v===null)delete db.owe[i[0]];else db.owe[i[0]]=v;return store()});b.onclick=F.commit;$('starts').append(n)}
 const label=i=>i[0]=='credit'&&!db.names.credit?'Credit':name(i);
 function drawOwe(){let tot=0,h=document.createDocumentFragment();const line=(a,b,big)=>{const d=document.createElement('div');d.className='tot';const x=document.createElement('span'),y=document.createElement('strong');x.textContent=a;y.textContent=b;if(big)y.style.fontSize='24px';d.append(x,y);h.append(d)};
- const L=DEBTS.map(i=>{let p=0;for(const k in db.months)p+=db.months[k][i[0]]||0;const left=Math.max(0,(db.owe[i[0]]||0)-p);tot+=left*(i[2]=='USD'?S('rate'):1);const e=$('s-'+i[0]);e.value=db.owe[i[0]]==null?'':db.owe[i[0]].toLocaleString('en-US');e.previousSibling.textContent=label(i)+' ('+i[2]+')';return done(i)?null:[label(i),fmt(left)+' '+i[2]]}).filter(x=>x);
+ const L=DEBTS.map(i=>{let p=0;for(const k in db.months)p+=db.months[k][i[0]]||0;const left=Math.max(0,(db.owe[i[0]]||0)-p);tot+=left*(i[2]=='USD'?S('rate'):1);const e=$('s-'+i[0]);FIELD['s-'+i[0]].paint();e.parentNode.previousSibling.textContent=label(i)+' ('+i[2]+')';return done(i)?null:[label(i),fmt(left)+' '+i[2]]}).filter(x=>x);
  if(Object.keys(db.owe).length){line('Total',fmt(tot)+' AED',1);line('In dollars',fmt(tot/S('rate'))+' USD');L.forEach(l=>line(...l))}else line('Set your starting amounts below','');$('owe').replaceChildren(h)}
 const fund=$('g-fund').appendChild(document.createElement('div'));
 // the safety fund is all that was saved, in every month together; spending more than the income takes it down
@@ -317,7 +327,7 @@ function draw(){
  build();
  $('month').textContent=nice(cur);const L=locked(),old=cur<ym(new Date());
  $('lock').hidden=!old;$('locktext').textContent=L?'🔒 This month is finished, so it is locked.':'This finished month is open for changes.';$('unlock').textContent=L?'Unlock to correct it':'Lock it again';
- for(const i of ITEMS){const e=$('a-'+i[0]),r=e.parentNode,v=get(cur,i[0]);e.value=v==null?'':v.toLocaleString('en-US');e.disabled=L;r.querySelector('button').disabled=L;r.querySelector('button').style.visibility=L?'hidden':'';r.querySelector('span').textContent=name(i);r.querySelector('button').setAttribute('aria-label','Add to '+name(i));r.hidden=(off(i[0])||done(i))&&v==null&&!get(cur,'n_'+i[0])}
+ for(const i of ITEMS){const e=$('a-'+i[0]),r=e.parentNode,v=get(cur,i[0]);FIELD[i[0]].paint();e.disabled=L;r.querySelector('button').disabled=L;r.querySelector('button').style.visibility=L?'hidden':'';r.querySelector('span').textContent=name(i);r.hidden=(off(i[0])||done(i))&&v==null&&!get(cur,'n_'+i[0])}
  drawTabs();
  for(const i of ITEMS)if(i[3]=='out'){const[x,y]=$('a-'+i[0]).parentNode.querySelector('.sub').children,p=!!get(cur,'p_'+i[0]),n=get(cur,'n_'+i[0]);x.textContent=p?'✓ Paid':'Paid?';x.setAttribute('aria-pressed',p);x.setAttribute('aria-label',name(i)+(p?': paid':': mark as paid'));y.textContent=n||'+ Note';y.setAttribute('aria-label',(n?'Note: '+n+'. Change note for ':'Add a note for ')+name(i));x.disabled=y.disabled=L;y.hidden=L&&!n;x.hidden=L&&!p}
  const U=cur>ym(new Date())?[]:unpaid(cur).filter(x=>!get(cur,'s_'+x.i[0])).map(x=>x.i[0]);for(const i of ITEMS)if(i[3]=='out')$('a-'+i[0]).parentNode.classList.toggle('due',U.includes(i[0]));
@@ -394,7 +404,7 @@ function drawTabs(){
   if(!left)c.append(el('p','All paid!'));if(rows.length)c.append(table(['Month','Paid','Left'],rows));const ed=el('button','Edit '+label(i));ed.style.cssText='width:100%;margin-top:12px';ed.onclick=()=>editPay(i);c.append(ed);return c}));
 }
 // each page is a step in the browser, so the phone's own back button works too
-let depth=0;function show(t,old){if(document.activeElement)document.activeElement.blur();if(!old&&t!=tab)history.pushState({t,n:++depth},'');if(t!=tab){lf='';for(const x of ['lq','pq'])$(x).value=''}tab=t;draw();scrollTo(0,0)}
+let depth=0;function show(t,old){if(document.activeElement)document.activeElement.blur();if(!old&&t!=tab)history.pushState({t,n:++depth},'');if(t!=tab){lf='';for(const x of ['lq','pq'])$(x).value=''}tab=t;draw();scrollTo(0,0);left()}
 history.replaceState({t:'home',n:0},'');addEventListener('popstate',e=>{const x=e.state||{};depth=x.n||0;if($('edit').open)$('edit').close();show(x.t||'home',1)});
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>depth>0?history.back():show('home',1);
 // one line for one payment in one month; pressing it opens that month in the log
@@ -434,9 +444,9 @@ const ICON={home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',log:'M4 20h4L19 9l-4-4L4 16zM13 
 for(const b of document.querySelectorAll('#tabs button,#go button:not(.main)')){const N='http://www.w3.org/2000/svg',v=document.createElementNS(N,'svg'),p=document.createElementNS(N,'path');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('class','i');v.setAttribute('aria-hidden','true');p.setAttribute('d',ICON[b.dataset.t||b.dataset.go]);v.append(p);b.prepend(v)}
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>show(b.dataset.t);
 for(const b of document.querySelectorAll('#go button'))b.onclick=()=>show(b.dataset.go);
-$('clear').onclick=async()=>{const k=cur;if(!await ask({title:'Clear '+nice(k)+'?',text:'This empties only '+nice(k)+', also its loan payments and savings. Other months stay.',ok:'Clear'}))return;undo={k,m:db.months[k]};delete db.months[k];if(store())say(nice(k)+' is cleared');draw()};
+$('clear').onclick=async()=>{const k=cur;if(!await ask({title:'Clear '+nice(k)+'?',text:'This empties only '+nice(k)+', also its loan payments and savings. Other months stay.',ok:'Clear'}))return;undo={k,m:db.months[k]};delete db.months[k];for(const x in drafts)if(x.startsWith(k+'|'))delete drafts[x];if(store())say(nice(k)+' is cleared');draw()};
 $('undo').onclick=()=>{db.months[undo.k]=undo.m;undo=null;if(store())say('It is back');draw()};
-function setting(box,id,text,read,write){const n=el('div');n.style.margin='8px 0';const l=el('label',text),e=el('input',null,'amt');l.htmlFor=e.id=id;e.inputMode='decimal';e.autocomplete='off';const f=()=>{const v=read();e.value=v==null?'':v.toLocaleString('en-US',{maximumFractionDigits:4});l.textContent=typeof text=='function'?text():text};e.onchange=async()=>{const v=num(e.value),was=read()??null;if(v===was){draw();return}if(!Number.isNaN(v)&&!await sure(l.textContent,v,was,'')){say('Not saved');fill();draw();return}if(Number.isNaN(v)||write(v)===false)say('Please check that number');else if(store())say('Saved');fill();draw()};n.append(l,e);$(box).append(n);return f}
+function setting(box,id,text,read,write){const n=el('div'),w=el('div',null,'sv'),b=el('button','Save','main');n.style.margin='8px 0';const l=el('label',text),e=el('input',null,'amt');l.htmlFor=e.id=id;e.inputMode='decimal';e.autocomplete='off';b.hidden=true;const F=field(e,b,()=>id,()=>{const v=read();return v==null?'':v.toLocaleString('en-US',{maximumFractionDigits:4})},v=>{if(write(v)===false){say('Please check that number');return false}return store()});b.onclick=F.commit;const f=()=>{F.paint();l.textContent=typeof text=='function'?text():text};w.append(e,b);n.append(l,w);$(box).append(n);return f}
 const fills=[['target','Savings target (% of income)',v=>v<=100],['lock','Untouchable savings (% of income)',v=>v<=100],['goal','Safety fund goal (AED)',v=>v>0],['rate','AED for 1 USD',v=>v>0]].map(([k,x,ok])=>setting('sets','x-'+k,x,()=>S(k),v=>{if(v===null)delete db.set[k];else if(ok(v))db.set[k]=v;else return false}));
 // the list of payments, made again when the user adds or removes one, here or on another device
 let built=null,lims=[];
@@ -679,7 +689,7 @@ $('syncNow').onclick=async()=>{state='Updating...';showSync();await sync()};
 $('disconnect').onclick=async()=>{if(!await ask({title:'Disconnect this device?',text:'Your numbers stay on this device, but it stops updating with the other one.',ok:'Disconnect'}))return;gkey=null;localStorage.removeItem(KK);state='';showSync()};
 addEventListener('online',sync);addEventListener('offline',()=>{if(gkey)sync()});setInterval(()=>{if(!document.hidden)sync()},20000);
 addEventListener('storage',e=>{if(e.key==KEY&&e.newValue){try{Object.assign(db,JSON.parse(e.newValue));snap=flat();redraw()}catch(x){}}});
-function ask(o){return new Promise(res=>{const d=$('dlg');$('dt').textContent=o.title;$('dp').textContent=o.text;$('dok').textContent=o.ok;$('di').hidden=!o.input;$('dok').hidden=!!o.choices;$('dc').replaceChildren(...(o.choices||[]).map(([v,a,b,no])=>{const x=el('button',a);x.value=v;x.disabled=!!no;x.append(el('small',b));return x}));$('da').hidden=!o.area;$('di').value=o.input?o.value||'':'';$('di').type=o.pin?'password':'text';$('di').inputMode=o.words?'text':o.pin?'numeric':'decimal';$('di').maxLength=o.words?60:o.pin?6:20;$('di').style.textAlign=o.words?'left':'';$('da').value=o.area?o.value||'':'';d.returnValue='no';d.onclose=()=>res(d.returnValue=='ok'?(o.input?$('di').value:o.area?$('da').value:true):o.choices&&d.returnValue!='no'&&d.returnValue?d.returnValue:null);d.showModal();if(o.input)$('di').focus();else if(!o.area){$('dt').focus();if(o.quick)setTimeout(()=>{if(d.open&&$('dt')==document.activeElement)$('dok').focus()},300)}})}
+function ask(o){return new Promise(res=>{const d=$('dlg');$('dt').textContent=o.title;$('dp').textContent=o.text;$('dok').textContent=o.ok;$('di').hidden=!o.input;$('dok').hidden=!!o.choices;$('dc').replaceChildren(...(o.choices||[]).map(([v,a,b,no])=>{const x=el('button',a);x.value=v;x.disabled=!!no;x.append(el('small',b));return x}));$('da').hidden=!o.area;$('di').value=o.input?o.value||'':'';$('di').type=o.pin?'password':'text';$('di').inputMode=o.words?'text':o.pin?'numeric':'decimal';$('di').maxLength=o.words?60:o.pin?6:20;$('di').style.textAlign=o.words?'left':'';$('da').value=o.area?o.value||'':'';d.returnValue='no';d.onclose=()=>res(d.returnValue=='ok'?(o.input?$('di').value:o.area?$('da').value:true):o.choices&&d.returnValue!='no'&&d.returnValue?d.returnValue:null);d.showModal();if(o.input)$('di').focus();else if(!o.area){$('dt').focus();}})}
 $('di').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('dlg').close('ok')}};
 function move(n){if(document.activeElement)document.activeElement.blur();const d=new Date(cur+'-15T12:00');d.setMonth(d.getMonth()+n*(tab=='year'?12:1));cur=ym(d);draw();scrollTo(0,0)}
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
@@ -710,7 +720,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!typing())draw();sync()}else if(gkey)sync()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 // a new version opens by itself, but never while something is being typed
-let reg=null,waiting=0;function fresh(){if(typing()){if(!waiting){waiting=1;document.addEventListener('focusout',()=>setTimeout(fresh,1500))}return}if(waiting>1)return;waiting=2;try{sessionStorage.setItem('updated','1')}catch(e){}location.reload()}
+let reg=null,waiting=0;function fresh(){if(typing()||Object.keys(drafts).length){if(!waiting){waiting=1;document.addEventListener('focusout',()=>setTimeout(fresh,1500))}return}if(waiting>1)return;waiting=2;try{sessionStorage.setItem('updated','1')}catch(e){}location.reload()}
 try{if(sessionStorage.getItem('updated')){sessionStorage.removeItem('updated');say('The app is updated')}}catch(e){}
 if('caches'in window)caches.keys().then(k=>{const v=k.filter(x=>x.startsWith('moneylog-')).map(x=>+x.slice(9)).sort((a,b)=>b-a)[0];if(v)$('ver').textContent='You have version '+v+'.'}).catch(()=>{});
 $('newver').onclick=async()=>{if(!navigator.onLine||!reg)return say('Connect to the internet first');say('Checking…');try{await reg.update();if(!reg.installing&&!reg.waiting)say('You have the newest version')}catch(e){say('Could not check. Try again later.')}};
