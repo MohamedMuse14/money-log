@@ -90,7 +90,7 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--in);border:1px 
 input[type=search]{background:var(--card);border-color:var(--line);-webkit-appearance:none;appearance:none}#pq{margin-top:4px}#findBox select{background:var(--card);border-color:var(--line)}
 #chips{display:flex;gap:8px;margin:10px 0 4px}#chips button{flex:1;min-height:42px;padding:4px 8px;border-radius:99px;font-size:15px;color:var(--soft)}#chips button[aria-pressed=true]{background:var(--tint);color:var(--blue);border-color:var(--blue);font-weight:600}
 .hit{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0;text-align:left;font-weight:400}.hit span{min-width:0;overflow-wrap:anywhere}.hit .r{flex:none;text-align:right;font-variant-numeric:tabular-nums}.hit b{font-weight:500}.hit .r b{font-weight:600}.hit small{display:block}.hit:active{background:var(--tint)}
-#paidHome .tot h2{margin:0}#paidHome .tot{padding-bottom:10px}.flash{background:var(--tint);box-shadow:0 0 0 8px var(--tint);border-radius:4px}
+#paidHome .tot h2,#loanHome .tot h2{margin:0}#paidHome .tot,#loanHome .tot{padding-bottom:10px}.flash{background:var(--tint);box-shadow:0 0 0 8px var(--tint);border-radius:4px}
 #payBtns{padding-top:14px;border-top:1px solid var(--line)}#newLoan{width:100%;margin-bottom:12px}
 @media (min-width:420px){.two{grid-template-columns:1fr 1fr}}
 /* the look: quiet cards, one navy, one blue for actions, pale yellow only where you can type */
@@ -164,9 +164,16 @@ dialog{width:480px;padding:24px}
 .must{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.must span{overflow-wrap:anywhere}.must small{display:block}.must button{min-height:44px;min-width:62px;width:auto;margin:0;padding:6px 12px;font-size:16px}#remind .again{width:100%;font-weight:400;font-size:15px;color:var(--soft)}
 #g-out .row.due{border-color:var(--bad)}#g-out .row.due label::after{content:'Must pay';display:inline-block;margin-left:4px;font-size:13px;font-weight:600;color:var(--bad)}
 #eform #emustbox{display:flex;gap:12px;align-items:center;margin:12px 0 4px;min-height:44px}#eform #emustbox[hidden]{display:none}#eform #emust{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--blue)}#emustbox small{display:block}
-@media (min-width:1000px){#t-home{grid-template-rows:repeat(5,auto) 1fr}#hero{grid-row:1/7}}
+@media (min-width:1000px){#t-home{grid-template-rows:repeat(6,auto) 1fr}#hero{grid-row:1/8}}
 .row>button.save,#g-out .row>button.save{background:var(--blue);color:#fff;border-color:var(--blue);font-size:15px;font-weight:600}input.new,input.new:focus{border-color:var(--blue);background:var(--card);box-shadow:inset 0 0 0 1px var(--blue)}.sv{display:flex;gap:8px}.sv input{flex:1;min-width:0}.sv button{width:auto;margin:0;flex:none;min-width:76px}
 #dp{white-space:pre-line}
+.sec{font-size:14px;color:var(--soft);margin:18px 2px 8px;font-weight:600}#addBtn{width:100%;min-height:54px;margin:0 0 12px;font-size:17px;border-radius:12px}
+#hero{padding:18px 16px}.four .card{display:flex;flex-direction:column}.four small{color:var(--soft)}.four small:last-child:not(:first-child){font-size:13px;margin:2px 0 0}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.set:first-child{border-top:0}.set label{margin:0}.set .sv input{width:116px;flex:none;min-height:44px;padding:8px 10px}.set .sv button{min-width:64px;min-height:44px;padding:6px 10px}
+#findBox .two{grid-template-columns:1fr 1fr}summary::-webkit-details-marker{display:none}summary{list-style:none}#t-loans .card>details>summary::after,#t-more summary::after{content:'›';margin-left:auto;font-size:22px;color:var(--soft);transform:rotate(90deg)}#t-loans .card>details[open]>summary::after,#t-more details[open]>summary::after{transform:rotate(-90deg)}#t-loans .card>details>summary{color:var(--blue);border-top:1px solid var(--line);margin-top:8px}
+@media (min-width:1000px){#t-home{grid-template-rows:repeat(11,auto) 1fr}#hero{grid-row:1/13}.sec{margin:6px 2px -8px!important;font-size:15px}#t-home #addBtn{margin:0}#findBox .two{grid-template-columns:1fr}.set .sv input{width:130px}}
+@media (prefers-color-scheme:dark){#t-loans .card>details>summary{color:#8db9f5}}
+.tot strong{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -174,18 +181,24 @@ dialog{width:480px;padding:24px}
 <header><div class="nav"><button id="prev" aria-label="Month before">‹</button><h1 id="month" aria-live="polite"></h1><button id="next" aria-label="Next month">›</button></div></header>
 <main>
 <section id="t-home">
-<div class="card" id="remind" role="region" aria-label="Must pay" hidden></div>
 <div class="card" id="hero"></div>
+<button class="main" id="addBtn" data-go="log">+ Add income or payment</button>
+<div class="card" id="remind" role="region" aria-label="Must pay" hidden></div>
 <div class="card" id="dueHome" hidden></div>
 <p id="syncHome" style="text-align:center" hidden></p>
+<h2 class="sec">This month (AED)</h2>
+<div class="four" id="four1"></div>
+<h2 class="sec" id="posT"></h2>
 <div class="four" id="four"></div>
+<div class="card" id="loanHome" hidden></div>
 <div class="card" id="paidHome" hidden></div>
-<div id="go"><button class="main" data-go="log">+ Add income or payment</button><button data-go="sum">Summary<small>Where the money goes</small></button><button data-go="year">Year<small>All 12 months</small></button><button data-go="loans">Loans<small>What is left to pay</small></button><button data-go="find">Search<small>Find any payment</small></button><button data-go="pay">Payments and loans<small>Add, edit or remove</small></button><button data-go="more">Backup and settings<small id="bk"></small></button></div>
+<h2 class="sec">More</h2>
+<div id="go"><button data-go="sum">Summary<small>Where the money goes</small></button><button data-go="year">Year<small>All 12 months</small></button><button data-go="loans">Loans<small>What is left to pay</small></button><button data-go="find">Search<small>Find any payment</small></button><button data-go="pay">Payments and loans<small>Add, edit or remove</small></button><button data-go="more">Backup and settings<small id="bk"></small></button></div>
 </section>
 <section id="t-log" hidden>
 <div class="card" id="lock" hidden><p id="locktext"></p><button id="unlock"></button></div>
 <div class="card saved" id="savedCard"><span id="savedLabel">Saved this month</span><b id="saved"></b><div class="bar" id="barbox"><i id="bar"></i></div><span id="target"></span></div>
-<div class="card"><div class="tot"><span>Income</span><strong id="inc"></strong></div><div class="tot"><span>Paid</span><strong id="paid"></strong></div></div>
+<div class="card"><div class="tot"><span>Income</span><strong id="inc"></strong></div><div class="tot"><span>Borrowed</span><strong id="bor"></strong></div><div class="tot"><span>Paid</span><strong id="paid"></strong></div></div>
 <div class="card" id="due" hidden></div>
 <div class="card" id="g-in"><h2>Money in</h2></div>
 <div class="card" id="g-out"><h2>Money paid</h2><input type="search" id="lq" autocomplete="off" aria-label="Search the payments below" placeholder="Search"><div id="chips" role="group" aria-label="Show"><button data-f="">All</button><button data-f="paid">Paid</button><button data-f="not">Not paid</button></div><p id="lnone" hidden>Nothing to show here.</p><div class="btns two" id="payBtns"><button id="newPay">+ New payment or loan</button><button id="editPays">Edit payments</button></div></div>
@@ -194,13 +207,13 @@ dialog{width:480px;padding:24px}
 </section>
 <section id="t-sum" hidden>
 <div class="card"><h2>Where the money went</h2><div id="where"></div></div>
-<div class="card"><h2>Paid against my limits</h2><div id="limits"></div></div>
-<div class="card"><h2>This month and last month</h2><div id="versus"></div></div>
+<div class="card"><h2>Paid and budget</h2><div id="limits"></div></div>
+<div class="card"><h2>Compared with last month</h2><div id="versus"></div></div>
 <div class="card"><h2>Safety fund</h2><div id="fundring"></div></div>
 </section>
-<section id="t-year" hidden><div class="card"><h2 id="yeart"></h2><div id="year"></div><p><small>Press a month to open it.</small></p></div></section>
+<section id="t-year" hidden><div class="card"><h2 id="yeart"></h2><div id="year"></div><p><small>Press a month to open its log.</small></p></div></section>
 <section id="t-loans" hidden>
-<div class="card"><h2>What I owe now</h2><div id="owe"></div><details><summary>Set the starting amounts</summary><p><small>Type what you owe before the first payment you put in this app. Payments take it down by themselves.</small></p><div id="starts"></div></details></div>
+<div class="card"><h2>What I owe now</h2><div id="owe"></div><details><summary>Change the starting amounts</summary><p><small>Type what you owe before the first payment you put in this app. Payments take it down by themselves.</small></p><div id="starts"></div></details></div>
 <div id="loans"></div>
 <button id="newLoan" class="main">+ New loan</button>
 <div class="card" id="doneCard" hidden><h2>Finished loans</h2><div id="doneList"></div></div>
@@ -216,16 +229,17 @@ dialog{width:480px;padding:24px}
 </section>
 <section id="t-more" hidden>
 <div id="moreBack"><button class="back" data-back>‹ Back</button></div>
-<div class="card"><h2>Same numbers on phone and PC</h2><p id="syncState" role="status"></p>
+<div class="card"><h2>Excel report</h2><p><small>Summary, log, year, loans and plan, with charts. It opens on the month you see here.</small></p><button id="excel" style="width:100%">Save Excel report</button></div>
+<div class="card"><h2>Backup</h2><p><small>Copy all your numbers and keep them somewhere safe, such as a message to yourself.</small></p><div class="btns"><button class="main" id="backup">Copy full backup</button><button id="restore">Put back a backup</button></div><p><small id="last"></small></p></div>
+<div class="card"><h2>Phone and PC together</h2><p id="syncState" role="status"></p>
 <div id="syncOff"><p><small>Your numbers are kept in a private project on your own GitHub. Do this once on each device, with the same key.</small></p><ol style="padding-left:22px;margin:6px 0"><li><a id="mkrepo" target="_blank" rel="noopener">Make the private project</a></li><li><a id="mkkey" target="_blank" rel="noopener">Make the key</a></li><li><label for="key">Paste the key here</label></li></ol><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="main" id="connect" style="width:100%;margin-top:8px">Connect this device</button></div>
 <div id="syncOn" class="btns" hidden><button id="syncNow">Update now</button><button id="disconnect">Disconnect this device</button></div></div>
-<div class="card"><h2>Backup</h2><p><small>Copy a backup and keep it somewhere safe, such as a message to yourself.</small></p><div class="btns"><button class="main" id="backup">Copy full backup</button><button id="restore">Put back a backup</button></div><p><small id="last"></small></p></div>
-<div class="card"><h2>Excel file</h2><p><small>A full report with charts: Summary, Log, Year, Loans and Plan. It opens on the month you have open here, and works without internet.</small></p><button id="excel" style="width:100%">Save Excel file</button></div>
-<div class="card"><h2>My targets and limits</h2><div id="sets"></div><p><small>Monthly limits. Leave empty for no limit.</small></p><div id="lims"></div></div>
-<div class="card"><h2>PIN</h2><p><small id="pinstate"></small></p><div class="btns"><button id="pinset"></button><button id="pinoff">Remove the PIN</button></div></div>
+<div class="card"><h2>Targets and exchange rate</h2><div id="sets"></div></div>
+<div class="card"><h2>Monthly budgets</h2><p><small>What you plan to pay each month. Leave it empty if there is no fixed amount.</small></p><div id="lims"></div></div>
 <div class="card"><h2>Payments and loans</h2><p><small>Add a new one, change a name or an amount, or remove one you do not need.</small></p><button id="editPays2" style="width:100%">Edit payments and loans</button></div>
-<div class="card"><h2>App version</h2><p id="ver">The version is not known yet.</p><button id="newver" style="width:100%">Check for a new version</button></div>
-<div class="card"><h2>Send to my Claude sheet</h2><p><small>Only if you still use the Claude sheet: copy the month, then paste it in your Claude chat.</small></p><button id="copy" style="width:100%">Copy this month</button></div>
+<div class="card"><h2>PIN</h2><p><small id="pinstate"></small></p><div class="btns"><button id="pinset"></button><button id="pinoff">Remove the PIN</button></div></div>
+<div class="card"><h2>App version</h2><p id="ver">The version shows after the app is opened once more.</p><button id="newver" style="width:100%">Check for a new version</button></div>
+<div class="card"><details><summary>Old Claude sheet</summary><p><small>Only if you still use the Claude sheet: copy the month, then paste it in your Claude chat.</small></p><button id="copy" style="width:100%">Copy this month</button></details></div>
 </section>
 </main>
 <nav id="tabs"><div role="tablist"><button role="tab" data-t="home">Home</button><button role="tab" data-t="log">Log</button><button role="tab" data-t="sum">Summary</button><button role="tab" data-t="year">Year</button><button role="tab" data-t="loans">Loans</button></div></nav>
@@ -277,7 +291,7 @@ async function pay(i,v){const id=i[0],was=get(cur,id)||0;v=v===null?null:cents(v
  const [a,b]=sums(cur),after=b+(v-was)*(i[2]=='USD'?S('rate'):1);let src=null,part=0;
  if(after>a+.005&&!(a==0&&get(cur,'src')=='later')){part=Math.ceil(cents((after-Math.max(a,b))*100))/100;
   // only what earlier months saved can be used, and never more than is there now
-  const[total,keep]=fundRaw(),[old,oldKeep]=fundRaw(cur),all=Math.max(0,cents(Math.min(total-Math.max(0,a-b),old-Math.max(0,b-a)))),left=Math.max(0,cents(Math.min(all-keep,old-Math.max(0,b-a)-oldKeep-a*S('lock')/100))),enough=left+.005>=part;
+  const[total,keep]=fundRaw(),[old,oldKeep]=fundRaw(cur),all=Math.max(0,cents(Math.min(total-Math.max(0,a-b),old-Math.max(0,b-a)))),left=Math.max(0,cents(Math.min(all-keep,old-Math.max(0,b-a)-oldKeep-(a-borrowed(cur))*S('lock')/100))),enough=left+.005>=part;
   src=await ask({title:a?'This is more than your income':'No income typed yet',text:(a?'Income in '+nice(cur)+': '+fmt(a)+' AED. With this payment you have paid '+fmt(after)+' AED.':'You have not typed your income for '+nice(cur)+'.')+' Where do these '+amount(part)+' AED come from?',choices:[
    ...(a?[]:[['later','My salary comes later','I will type it when I get it']]),
    ['fund','My savings from earlier months',enough?'Uses '+amount(part)+' of '+fmt(left)+' AED. Earlier months do not change':left>=1?'Not enough: only '+fmt(left)+' AED is free to use':all>=1?'Your '+fmt(all)+' AED is in the untouchable part':'Nothing is saved in earlier months',!enough],...(!enough&&all+.005>=part?[emergency]:[]),...(enough?[]:other(part))]});
@@ -297,7 +311,7 @@ const left=()=>{const n=Object.keys(drafts).length;if(n)say(n==1?'1 amount is ty
 // a payment is marked as paid by itself once its usual amount is reached, or at once if it has none
 function autoPaid(i){const m=db.months[cur],l=LINES.find(l=>l.includes(i[0])),lim=l&&db.lim[l[0]]||0;if(i[3]=='out'&&m&&m[i[0]]>0&&(!lim||aed(cur,l)+.5>=lim*(by(l[0])[2]=='USD'?S('rate'):1)))m['p_'+i[0]]=1}
 async function tick(i){const id='p_'+i[0],F=FIELD[i[0]];if(F&&F.dirty()){if(!await F.commit()||!get(cur,i[0]))return;if(raw(id,1))say('Paid');draw();return}if(get(cur,id)){if(raw(id,null))say('Not paid yet');draw();return}
- if(!get(cur,i[0])){const l=db.lim[i[0]],s=await ask({title:name(i)+': how much did you pay?',text:'In '+i[2]+'.'+(l?' Your usual amount is already there.':''),ok:'Paid',input:1,value:l?String(l):''});if(s===null)return;const v=num(s);if(!v){say('Type an amount, please');return}if(!await pay(i,v)){draw();return}}
+ if(!get(cur,i[0])){const l=db.lim[i[0]],s=await ask({title:name(i)+': how much did you pay?',text:'In '+i[2]+'.'+(l?' Your monthly budget is already filled in.':''),ok:'Paid',input:1,value:l?String(l):''});if(s===null)return;const v=num(s);if(!v){say('Type an amount, please');return}if(!await pay(i,v)){draw();return}}
  if(raw(id,1))say('Paid');draw()}
 async function note(i){const id='n_'+i[0],s=await ask({title:'Note for '+name(i),text:nice(cur)+', for example: hospital. Leave it empty to remove the note.',ok:'Save',input:1,words:1,value:get(cur,id)||''});if(s===null)return;if(raw(id,s.trim().slice(0,60)))say('Saved');draw()}
 const locked=()=>cur<ym(new Date())&&!db.open[cur];
@@ -321,7 +335,7 @@ function drawOwe(){let tot=0,h=document.createDocumentFragment();const line=(a,b
 const fund=$('g-fund').appendChild(document.createElement('div'));
 // the safety fund is all that was saved, in every month together; spending more than the income takes it down
 // a part of every income (10%) is untouchable, the rest of the fund is free to use; what you save fills the untouchable part first
-function fundRaw(before){let n=0,inc=0;for(const k in db.months)if(!before||k<before){const[a,b]=sums(k);n+=a-b;inc+=a}return[n,inc*S('lock')/100]}
+function fundRaw(before){let n=0,inc=0;for(const k in db.months)if(!before||k<before){const[a,b]=sums(k);n+=a-b;inc+=a-borrowed(k)}return[n,inc*S('lock')/100]}
 // savings as they were at the end of the month on the screen, so a later month never changes an earlier one
 const upTo=()=>fundRaw(shift(cur,1)),then=()=>cur<ym(new Date())?', end of '+nice(cur).split(' ')[0]:'';
 // where the money above the income came from; worked out again each time, so a change in an older month shows here too
@@ -337,14 +351,14 @@ function draw(){
  for(const i of ITEMS)if(i[3]=='out'){const[x,y]=$('a-'+i[0]).parentNode.querySelector('.sub').children,p=!!get(cur,'p_'+i[0]),n=get(cur,'n_'+i[0]);x.textContent=p?'✓ Paid':'Paid?';x.setAttribute('aria-pressed',p);x.setAttribute('aria-label',name(i)+(p?': paid':': mark as paid'));y.textContent=n||'+ Note';y.setAttribute('aria-label',(n?'Note: '+n+'. Change note for ':'Add a note for ')+name(i));x.disabled=y.disabled=L;y.hidden=L&&!n;x.hidden=L&&!p}
  const U=cur>ym(new Date())?[]:unpaid(cur).filter(x=>!get(cur,'s_'+x.i[0])).map(x=>x.i[0]);for(const i of ITEMS)if(i[3]=='out')$('a-'+i[0]).parentNode.classList.toggle('due',U.includes(i[0]));
  drawDue();filterLog();
- const[a,b]=sums(cur),s=a-b,g=a*S('target')/100;
- $('inc').textContent=fmt(a)+' AED';$('paid').textContent=fmt(b)+' AED';
+ const[a,b]=sums(cur),s=Math.round(a)-Math.round(b),g=Math.round(a*S('target')/100);
+ $('inc').textContent=fmt(a)+' AED';$('bor').parentNode.hidden=!borrowed(cur);$('bor').textContent=fmt(borrowed(cur))+' AED';$('paid').textContent=fmt(b)+' AED';
  $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?source()=='lock'?'Paid from your untouchable savings':source()=='fund'?'Used from earlier savings':source()=='later'?'Paid before your salary':'Paid more than income':'Saved this month';
  $('saved').textContent=fmt(Math.abs(s))+' AED';$('bar').style.width=(g>0?Math.max(0,Math.min(1,s/g))*100:0)+'%';
  $('target').textContent=a?(s>=g?S('target')+'% target reached!':'Target '+S('target')+'%: '+fmt(g)+' AED ('+fmt(g-s)+' to go)'):'Type your salary to see your target';
  drawOwe();
  const line=(x,y)=>{const d=el('div',null,'tot');d.append(el('span',x),el('strong',y));return d};
- const Z=parts();fund.replaceChildren(line(s<0?'Taken out this month':'Added this month',fmt(Math.abs(s))+' AED'),line(then()?'In the fund'+then():'In the fund now',fmt(Z.f)+' of '+fmt(S('goal'))+' AED'),...(S('lock')?[line('🔒 Untouchable',fmt(Z.lock)+' AED'),line('Free to use',fmt(Z.free)+' AED'),...(Z.back>=1?[line('To put back',fmt(Z.back)+' AED')]:[])]:[]),el('small',(S('lock')?S('lock')+'% of every income is untouchable. ':'')+'Automatic: what you save goes in, and what you spend comes out.'));
+ const Z=parts();fund.replaceChildren(line(s<0?'Taken out this month':'Added this month',fmt(Math.abs(s))+' AED'),line(then()?'In the fund'+then():'In the fund now',fmt(Z.f)+' AED'),line('Goal',fmt(S('goal'))+' AED'),...(S('lock')?[line('Untouchable',fmt(Z.lock)+' AED'),line('Free to use',fmt(Z.free)+' AED'),...(Z.back>=1?[line('To put back',fmt(Z.back)+' AED')]:[])]:[]),el('small','What you save goes in by itself. What you spend above your income comes out.'+(S('lock')?' '+S('lock')+'% of your own income is untouchable.':'')));
  $('last').textContent=db.backup?'Last backup: '+new Date(db.backup).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'No backup yet';
 }
 // lines of the summary; my family is one line
@@ -353,6 +367,8 @@ const pre=i=>name(i).split(':')[0].trim(),lname=l=>l.length>1?pre(by(l[0])):name
 const isMust=id=>(db.must[id]??(['fwife','rent','mbills','mmed'].includes(id)?1:0))==1;
 // why a loan was made: 'month|AED added to extra income|payment it was used for', and '|x' once the loan is removed and the money taken out again
 const FROM=/^(\d{4}-(?:0[1-9]|1[0-2]))\|(\d+(?:\.\d+)?)\|([a-z0-9]+)(\|x)?$/,origin=id=>{const m=FROM.exec(db.from[id]||'');return m&&{k:m[1],n:+m[2],i:by(m[3]),out:!!m[4]}},why=id=>{const o=origin(id);return o?'borrowed in '+nice(o.k)+(o.i?' for '+name(o.i):''):''};
+// borrowed money sits in Extra income of its month, but it is not income of your own
+const loansIn=k=>Object.keys(db.from).map(id=>({id,o:origin(id)})).filter(x=>x.o&&!x.o.out&&x.o.k==k&&db.own[x.id]),borrowed=k=>Math.min(get(k,'extra')||0,loansIn(k).reduce((n,x)=>n+x.o.n,0));
 const addExtra=(k,n)=>{const m=db.months[k]||(db.months[k]={}),v=Math.max(0,cents((m.extra||0)+n));if(v)m.extra=v;else delete m.extra};
 const aed=(k,ids)=>ids.reduce((n,id)=>n+(get(k,id)||0)*(by(id)[2]=='USD'?S('rate'):1),0);
 const BG=[['credit'],['fwife'],['rent','wbills'],['mbills','mmed','mother'],['emerg'],['loan'],['father'],['other']];let GROUPS=[];
@@ -383,17 +399,19 @@ function drawTabs(){
  const has=Object.values(db.months[cur]||{}).some(v=>v),back=undo&&undo.k==cur&&!has;
  $('clear').textContent='Clear '+nice(cur);$('clear').hidden=!has;$('undo').textContent='Undo: bring back '+nice(cur);$('undo').hidden=!back;$('clearCard').hidden=locked()||!(has||back);
  if(tab=='home'){
-  const s=inc-out,g=inc*S('target')/100,d=g>0?Math.max(0,Math.min(1,s/g)):0,H=$('hero');H.className='card'+(s<0?' bad':'');
+  const s=Math.round(inc)-Math.round(out),g=Math.round(inc*S('target')/100),d=g>0?Math.max(0,Math.min(1,s/g)):0,H=$('hero');H.className='card'+(s<0?' bad':'');
   const v=ring([[d,'--h'],[1-d,null]],fmt(Math.abs(s)),s<0?'Overspent (AED)':'Saved (AED)',fmt(s)+' AED saved in '+nice(cur));v.style.setProperty('--h','#7fe0a5');
   H.replaceChildren(v,el('p',!inc&&!out?'Nothing typed yet for '+nice(cur):s<0?source()=='lock'?'More than your income, taken from your untouchable savings':source()=='fund'?fmt(-s)+' AED used from earlier savings':source()=='later'?'Paid before your salary. Type it when you get it':'You paid more than your income':!inc?'Type your salary to see your target':s>=g?'Well done, '+S('target')+'% target reached!':fmt(g-s)+' AED to go to your '+S('target')+'% target'));
   let owe=0;const Z=parts(),f=Z.f;for(const i of DEBTS){let p=0;for(const k in db.months)p+=get(k,i[0])||0;owe+=Math.max(0,(db.owe[i[0]]||0)-p)*(i[2]=='USD'?S('rate'):1)}
-  $('four').replaceChildren(...[['Income',inc],['Paid',out],['Loans left',owe],['Safety fund',f],...(S('lock')?[['Untouchable savings',Z.lock],['Free savings',Z.free]]:[])].map(([a,b])=>{const c=el('div',null,'card');c.append(el('small',a+(a=='Safety fund'?then():'')+' (AED)'),el('b',fmt(b)));return c}));
+  const box=([a,b,c])=>{const d=el('div',null,'card');d.append(el('small',a),el('b',fmt(b)));if(c)d.append(el('small',c));return d},w=borrowed(cur);
+  $('four1').replaceChildren(...[['Income',inc,w?fmt(w)+' of it is borrowed':''],['Paid',out]].map(box));$('posT').textContent='Savings'+then()+(then()?', and loans':' and loans')+' (AED)';
+  $('four').replaceChildren(...[['Safety fund',f],['Loans left now',owe],...(S('lock')?[['Untouchable',Z.lock,S('lock')+'% of your income'],['Free to use',Z.free,'The rest of the fund']]:[])].map(box));
   $('bk').textContent=!db.backup?'No backup yet':Date.now()-db.backup>30*864e5?'Time for a new backup':'Backup is recent'}
  if(tab=='sum'){
   const g=GROUPS.map((x,n)=>[gname(x),aed(cur,x),'--c'+Math.min(n,8)]).filter(x=>x[1]>0),top=[...g].sort((a,b)=>b[1]-a[1]);
-  $('where').replaceChildren(...(out?[el('p','Most went to '+top[0][0]+': '+fmt(top[0][1])+' AED'),ring(g.map(x=>[x[1],x[2]]),fmt(out),'Paid (AED)','Ring of payments, listed in the table below'),table(['Goes to','AED','Of paid'],[...top.map(x=>[key(x[2],x[0]),x[1],Math.round(x[1]/out*100)+'%']),['Total',out,'100%']],1)]:[empty('Nothing paid yet in '+nice(cur)+'.')]));
+  $('where').replaceChildren(...(out?[el('p','Biggest payment: '+top[0][0]+', '+fmt(top[0][1])+' AED'),ring(g.map(x=>[x[1],x[2]]),fmt(out),'Paid (AED)','Ring of payments, listed in the table below'),table(['Payment','AED','Share'],[...top.map(x=>[key(x[2],x[0]),x[1],Math.round(x[1]/out*100)+'%']),['Total',out,'100%']],1)]:[empty('Nothing paid yet in '+nice(cur)+'.')]));
   const L=LINES.filter(l=>!gone(l)&&!ended(l)&&db.lim[l[0]]!=null).map(l=>{const m=db.lim[l[0]]*(by(l[0])[2]=='USD'?S('rate'):1),p=aed(cur,l);return[lname(l),p,m,m-p]}),lp=L.reduce((n,x)=>n+x[1],0),lm=L.reduce((n,x)=>n+x[2],0),over=L.filter(x=>Math.round(x[3])<0);
-  $('limits').replaceChildren(...(L.length?[ring(lp>=lm?[[1,'--c1']]:[[lp,'--c1'],[lm-lp,'--c0']],fmt(Math.abs(lm-lp)),lp>lm?'Over (AED)':'Left (AED)','Paid '+fmt(lp)+' of '+fmt(lm)+' AED'),...(over.length?[el('p','Over the limit: '+over.map(x=>x[0]+' by '+fmt(-x[3])).join(', '),'neg')]:[]),table(['AED','Paid','Limit','Left'],[...L,['Total',lp,lm,lm-lp]],1)]:[empty('No limits set yet. Set them on Home, under Backup and settings.')]));
+  $('limits').replaceChildren(...(L.length?[ring(lp>=lm?[[1,'--c1']]:[[lp,'--c1'],[lm-lp,'--c0']],fmt(Math.abs(lm-lp)),lp>lm?'Over (AED)':'Left (AED)','Paid '+fmt(lp)+' of '+fmt(lm)+' AED'),...(over.length?[el('p','Over the budget: '+over.map(x=>x[0]+' by '+fmt(-x[3])).join(', '),'neg')]:[]),table(['AED','Paid','Budget','Left'],[...L,['Total',lp,lm,lm-lp]],1)]:[empty('No monthly budgets yet. Set them on Home, under Backup and settings.')]));
   const V=LINES.map(l=>[lname(l),aed(cur,l),aed(last,l)]).filter(x=>x[1]||x[2]).map(x=>[...x,diff(x[1],x[2])]),lo=sums(last)[1],sh=k=>new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short'});
   $('versus').replaceChildren(V.length?table(['AED',sh(cur),sh(last),'Change'],[...V,['Total',out,lo,diff(out,lo)]],1):empty('Nothing to compare yet.'));
   const Z=parts(),f=Z.f,go=S('goal'),g1=Math.min(Z.lock,go);
@@ -401,13 +419,13 @@ function drawTabs(){
  }
  if(tab=='year'){
   const y=cur.slice(0,4),R=[];let a=0,b=0;
-  for(let n=1;n<13;n++){const k=y+'-'+String(n).padStart(2,'0'),[i,o]=sums(k);a+=i;b+=o;const go=el('button',new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short'}));go.setAttribute('aria-label','Open '+nice(k));go.onclick=()=>{cur=k;show('log')};R.push([go,i,o,i-o,i?Math.round((i-o)/i*100)+'%':''])}
-  $('yeart').textContent='All of '+y+' (AED)';const T=table(['Month','Income','Paid','Saved','%'],[...R,['Total',a,b,a-b,a?Math.round((a-b)/a*100)+'%':'']],1);
+  for(let n=1;n<13;n++){const k=y+'-'+String(n).padStart(2,'0'),[i,o]=sums(k);a+=i;b+=o;const go=el('button',new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short'}));go.setAttribute('aria-label','Open '+nice(k));go.onclick=()=>{cur=k;show('log')};R.push(i||o?[go,i,o,Math.round(i)-Math.round(o),i?Math.round((i-o)/i*100)+'%':'–']:[go,'–','–','–','–'])}
+  $('yeart').textContent='All of '+y+' (AED)';const T=table(['Month','Income','Paid','Saved','Saved %'],[...R,['Total',a,b,a-b,a?Math.round((a-b)/a*100)+'%':'']],1);
   if(ym(new Date()).startsWith(y))T.tBodies[0].rows[new Date().getMonth()].className='now';$('year').replaceChildren(T)}
- if(tab=='home'){drawPaid();drawRemind()}if(tab=='find')drawFind();
+ if(tab=='home'){drawPaid();drawLoanHome();drawRemind()}if(tab=='find')drawFind();
  if(tab=='pay')drawPay();if(tab=='loans')drawDone();
  if(tab=='loans')$('loans').replaceChildren(...DEBTS.filter(i=>db.owe[i[0]]>0&&!done(i)).map(i=>{const st=db.owe[i[0]],P=Object.keys(db.months).sort().filter(k=>get(k,i[0])>0);let left=st;const rows=P.map(k=>{const v=get(k,i[0]);left=Math.max(0,left-v);return[new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}),v,left]});
-  const c=el('div',null,'card');c.append(el('h2',label(i)+' ('+i[2]+')'),ring([[st-left,'--c2'],[left,'--c1']],fmt(left),'Left ('+i[2]+')','Paid '+fmt(st-left)+' of '+fmt(st)),el('p','Paid '+fmt(st-left)+' of '+fmt(st)+' '+i[2]));const y=why(i[0]);if(y)c.append(el('p',y[0].toUpperCase()+y.slice(1)));
+  const c=el('div',null,'card');c.append(el('h2',label(i)+' ('+i[2]+')'),ring([[st-left,'--c2'],[left,'--c1']],fmt(left),'Left ('+i[2]+')','Paid '+fmt(st-left)+' of '+fmt(st)),el('p','Paid '+fmt(st-left)+' of '+fmt(st)+' '+i[2]+' ('+Math.floor((st-left)/st*100)+'%)'));const y=why(i[0]);if(y)c.append(el('p',y[0].toUpperCase()+y.slice(1)));
   if(left>0&&P.length){const av=P.slice(-3).reduce((n,k)=>n+get(k,i[0]),0)/Math.min(3,P.length),m=Math.ceil(left/av);c.append(el('p','At about '+fmt(av)+' a month, it is finished in '+m+(m==1?' month.':' months.')))}
   if(!left)c.append(el('p','All paid!'));if(rows.length)c.append(table(['Month','Paid','Left'],rows));const ed=el('button','Edit '+label(i));ed.style.cssText='width:100%;margin-top:12px';ed.onclick=()=>editPay(i);c.append(ed);return c}));
 }
@@ -423,13 +441,16 @@ function openAt(k,id){cur=k;show('log');const e=$('a-'+id);if(e){const w=e.paren
 function unpaid(k){return ITEMS.filter(i=>i[3]=='out'&&isMust(i[0])&&!off(i[0])&&!done(i)&&!get(k,'p_'+i[0])).map(i=>{const v=get(k,i[0])||0,line=LINES.find(l=>l[0]==i[0]),lim=db.lim[i[0]]||0,left=lim&&line?lim*(i[2]=='USD'?S('rate'):1)-aed(k,line):0;return{i,v,left,due:lim&&line?Math.round(left)>0:!v}}).filter(x=>x.due)}
 function drawRemind(){const B=$('remind'),d=new Date(),now=ym(d),was=shift(now,-1),used=k=>ITEMS.some(i=>get(k,i[0])>0),end=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate(),skip=k=>x=>!get(k,'s_'+x.i[0]);
  const mon=k=>nice(k).split(' ')[0],all=unpaid(now),A=all.filter(skip(now)),P=used(was)?unpaid(was).filter(skip(was)):[],S0=all.filter(x=>!skip(now)(x)),out=[];B.hidden=cur!=now||!Object.keys(db.months).some(used)||!(A.length+P.length+S0.length);if(B.hidden)return;
- const row=(k,x)=>{const r=el('div',null,'must'),t=el('span'),a=el('button',k==now&&!x.v?'Pay':'Open'),b=el('button','Skip');t.append(el('b',name(x.i)),el('small',x.left>0?(x.v?'Still ':'')+fmt(x.left)+' AED':'Not paid yet'));a.className='main';a.setAttribute('aria-label',a.textContent+' '+name(x.i)+', '+mon(k));b.setAttribute('aria-label','Skip '+name(x.i)+', '+mon(k));
+ const row=(k,x)=>{const r=el('div',null,'must'),t=el('span'),a=el('button',k==now&&!x.v?'Pay':'Open'),b=el('button','Skip');t.append(el('b',name(x.i)),el('small',x.left>0?fmt(x.left)+' AED'+(x.v?' left':''):'Not paid yet'));a.className='main';a.setAttribute('aria-label',a.textContent+' '+name(x.i)+', '+mon(k));b.setAttribute('aria-label','Skip '+name(x.i)+', '+mon(k));
   a.onclick=()=>k==now&&!x.v?tick(x.i):openAt(k,x.i[0]);
   b.onclick=async()=>{if(!await ask({title:'Skip '+name(x.i)+'?',text:'No more reminder for '+nice(k)+'. Nothing is written as paid, and next month it reminds you again.',ok:'Skip'}))return;(db.months[k]||(db.months[k]={}))['s_'+x.i[0]]=1;if(store())say('Skipped for '+mon(k));draw()};r.append(t,a,b);return r};
  if(P.length)out.push(el('h2','Not paid in '+mon(was)),...P.map(x=>row(was,x)));
- if(A.length)out.push(el('h2','Must pay in '+mon(now)),el('p',end==0?'Today is the last day of the month.':end==1?'Only 1 day left in this month.':end<=6?'Only '+end+' days left in this month.':'Please don’t forget these payments.'),...A.map(x=>row(now,x)));
+ if(A.length)out.push(el('h2','Must pay in '+mon(now)),el('p',end==0?'Today is the last day of the month.':end==1?'Only 1 day left in this month.':end<=6?'Only '+end+' days left in this month.':end+' days left in this month.'),...A.map(x=>row(now,x)));
  if(S0.length){const u=el('button','Skipped: '+S0.map(x=>name(x.i)).join(', ')+'. Remind me again','again');u.onclick=()=>{for(const x of S0)delete db.months[now]['s_'+x.i[0]];if(store())say('Reminder is back');draw()};out.push(u)}
  B.classList.toggle('late',P.length>0||A.length>0&&end<=6);B.classList.toggle('calm',!A.length&&!P.length);B.replaceChildren(...out)}
+// money borrowed in this month, and what it was for
+function drawLoanHome(){const L=loansIn(cur),H=$('loanHome'),w=borrowed(cur);H.hidden=!L.length||!w;if(H.hidden)return;const top=el('div',null,'tot');top.append(el('h2','Borrowed in '+nice(cur)),el('strong',fmt(w)+' AED'));
+ H.replaceChildren(top,...L.map(x=>{const i=by(x.id),b=el('button',null,'hit'),l=el('span'),q=el('span',null,'r');l.append(el('b',name(i)),el('small',[x.o.i?'used for '+name(x.o.i):'',fmt(leftOf(i))+' '+i[2]+' left to pay back'].filter(y=>y).join(', ')));q.append(el('b',fmt(x.o.n)+' AED'));b.append(l,q);b.onclick=()=>editPay(i);return b}))}
 // what was paid this month, the newest first
 let allPaid=false;function drawPaid(){const L=ITEMS.filter(i=>i[3]=='out'&&get(cur,i[0])>0).sort((a,b)=>(db.t['m|'+cur+'|'+b[0]]||0)-(db.t['m|'+cur+'|'+a[0]]||0)),H=$('paidHome');H.hidden=!L.length;if(!L.length)return;
  const top=el('div',null,'tot');top.append(el('h2','Paid in '+nice(cur)),el('strong',fmt(sums(cur)[1])+' AED'));H.replaceChildren(top,...(allPaid?L:L.slice(0,5)).map(i=>hit(cur,i)));
@@ -451,10 +472,10 @@ $('pq').oninput=filterPay;
 const ICON={home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',log:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',sum:'M12 3v9h9A9 9 0 1 1 12 3zM16 3.6A9 9 0 0 1 20.4 8H16z',year:'M4 6h16v14H4zM4 10.5h16M8 3.5V7M16 3.5V7',loans:'M3 6h18v12H3zM3 10h18M7 14.5h4',find:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5',pay:'M4 6h11M4 12h11M4 18h7M18.5 13v7M15 16.5h7',more:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'};
 for(const b of document.querySelectorAll('#tabs button,#go button:not(.main)')){const N='http://www.w3.org/2000/svg',v=document.createElementNS(N,'svg'),p=document.createElementNS(N,'path');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('class','i');v.setAttribute('aria-hidden','true');p.setAttribute('d',ICON[b.dataset.t||b.dataset.go]);v.append(p);b.prepend(v)}
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>show(b.dataset.t);
-for(const b of document.querySelectorAll('#go button'))b.onclick=()=>show(b.dataset.go);
+for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>show(b.dataset.go);
 $('clear').onclick=async()=>{const k=cur;if(!await ask({title:'Clear '+nice(k)+'?',text:'This empties only '+nice(k)+', also its loan payments and savings. Other months stay.',ok:'Clear'}))return;undo={k,m:db.months[k]};delete db.months[k];for(const x in drafts)if(x.startsWith(k+'|'))delete drafts[x];if(store())say(nice(k)+' is cleared');draw()};
 $('undo').onclick=()=>{db.months[undo.k]=undo.m;undo=null;if(store())say('It is back');draw()};
-function setting(box,id,text,read,write){const n=el('div'),w=el('div',null,'sv'),b=el('button','Save','main');n.style.margin='8px 0';const l=el('label',text),e=el('input',null,'amt');l.htmlFor=e.id=id;e.inputMode='decimal';e.autocomplete='off';b.hidden=true;const F=field(e,b,()=>id,()=>{const v=read();return v==null?'':v.toLocaleString('en-US',{maximumFractionDigits:4})},v=>{if(write(v)===false){say('Please check that number');return false}return store()});b.onclick=F.commit;const f=()=>{F.paint();l.textContent=typeof text=='function'?text():text};w.append(e,b);n.append(l,w);$(box).append(n);return f}
+function setting(box,id,text,read,write){const n=el('div',null,'set'),w=el('div',null,'sv'),b=el('button','Save','main');n.style.margin='8px 0';const l=el('label',text),e=el('input',null,'amt');l.htmlFor=e.id=id;e.inputMode='decimal';e.autocomplete='off';n.style.margin='';b.hidden=true;const F=field(e,b,()=>id,()=>{const v=read();return v==null?'':v.toLocaleString('en-US',{maximumFractionDigits:4})},v=>{if(write(v)===false){say('Please check that number');return false}return store()});b.onclick=F.commit;const f=()=>{F.paint();l.textContent=typeof text=='function'?text():text};w.append(e,b);n.append(l,w);$(box).append(n);return f}
 const fills=[['target','Savings target (% of income)',v=>v<=100],['lock','Untouchable savings (% of income)',v=>v<=100],['goal','Safety fund goal (AED)',v=>v>0],['rate','AED for 1 USD',v=>v>0]].map(([k,x,ok])=>setting('sets','x-'+k,x,()=>S(k),v=>{if(v===null)delete db.set[k];else if(ok(v))db.set[k]=v;else return false}));
 // the list of payments, made again when the user adds or removes one, here or on another device
 let built=null,lims=[];
@@ -484,7 +505,7 @@ function editPay(i,kind){editing=i||null;made='';picked=!!kind;const id=i&&i[0],
  $('et').textContent=i?'Edit '+name(i):loan?'New loan':'New payment or loan';$('ename').value=i?name(i):'';$('ekind').value=loan?'loan':'pay';$('ecur').value=i?i[2]:'AED';
  $('ekindbox').hidden=!mine;$('ecurbox').hidden=!mine;$('ecur').disabled=!!i&&(usedIn(id)||db.owe[id]>0||db.lim[id]>0);
  $('eleft').value=$('eleft').old=i&&db.owe[id]!=null?String(leftOf(i)):'';$('elim').value=i&&db.lim[id]!=null?String(db.lim[id]):'';
- $('elimbox').hidden=!!i&&!oneLim(id);$('elimt').textContent='Usual amount each month'+(id=='rent'?' for '+lname(['rent','wbills']):'')+' (you can leave it empty)';
+ $('elimbox').hidden=!!i&&!oneLim(id);$('elimt').textContent='Monthly budget'+(id=='rent'?' for '+lname(['rent','wbills']):'')+' (you can leave it empty)';
  $('emustbox').hidden=!!i&&i[3]=='in';$('emust').checked=!!i&&isMust(id);$('eoff').hidden=!i||FIXED.includes(id);$('eoff').textContent='Remove '+(i?name(i):'');$('eerr').textContent='';loanRow();if(i&&!mine)$('eowe').hidden=!loan;$('edit').showModal();if(!i)$('ename').focus()}
 let picked=false;$('ekind').onchange=()=>{picked=true;loanRow()};$('ename').oninput=()=>{if(!editing&&!picked){$('ekind').value=/loan/i.test($('ename').value)?'loan':'pay';loanRow()}};
 $('eform').onsubmit=e=>{e.preventDefault();const bad=x=>{$('eerr').textContent=x};const n=$('ename').value.trim().replace(/\s+/g,' '),loan=!$('eowe').hidden,left=num($('eleft').value),lim=num($('elim').value);
@@ -625,11 +646,11 @@ function workbook(){
  S.span('B10','H10',F('IF(AND(B8=0,C8=0),"Nothing typed yet for "&TEXT(B5,"mmmm yyyy"),IF(E8<0,"You paid "&TEXT(-E8,"#,##0")&" AED more than your income",IF(B8=0,"Type the salary to see your target",IF(E8>=B8*E5,"Well done! Your savings target is reached",TEXT(B8*E5-E8,"#,##0")&" AED to go to your savings target"))))'),{b:1,c:'12713A',bg:'DFF3E5',in:1})
   .span('J10','O10',F('REPT("█",MIN(20,ROUND(M8/G5*20,0)))&REPT("░",20-MIN(20,ROUND(M8/G5*20,0)))&"  of "&TEXT(G5,"#,##0")'),{b:1,c:'12713A',bg:'DFF3E5',in:1});S.rows[10]=24;
  const rows=LINES.filter(l=>!gone(l)&&!done(by(l[0]))||l.some(ever)),e=13+rows.length,cols=rows.map(l=>{const n=BG.findIndex(g=>g.includes(l[0]));return l[0]=='mmed'?HUES[9]:l[0]=='mother'?HUES[10]:n>=0?HUES[n]:null});let own=0;cols.forEach((c,n)=>{if(!c)cols[n]=HUES[[8,11,12,13][own++%4]]});
- S.set('B12','Where the money went',h2);S.rows[13]=32;['Payment','Paid (AED)','Part of paid','Limit (AED)','Left (AED)','Last month','Change'].forEach((x,n)=>S.set(colName(n+2)+13,x,n?head:hl));
+ S.set('B12','Where the money went',h2);S.rows[13]=32;['Payment','Paid (AED)','Part of paid','Budget (AED)','Left (AED)','Last month','Change'].forEach((x,n)=>S.set(colName(n+2)+13,x,n?head:hl));
  const spent=(l,m)=>l.filter(id=>col[id]).map(id=>when(col[id],m)+(by(id)[2]=='USD'?'*$C$5':'')).join('+');
  rows.forEach((l,n)=>{const r=14+n,q=pr[l[0]];S.set('B'+r,lname(l),txt).set('C'+r,F(spent(l,M)),{...cell,b:1}).set('D'+r,F('IF($C$'+(e+1)+'>0,C'+r+'/$C$'+(e+1)+',0)'),{...cell,n:'0%;-0%;"-"'}).set('E'+r,q?F("IF('Plan'!D"+q+'="","",\'Plan\'!F'+q+')'):'',{...cell,h:'right'}).set('F'+r,F('IF(E'+r+'="","",E'+r+'-C'+r+')'),{...cell,h:'right'}).set('G'+r,F(spent(l,'EDATE('+M+',-1)')),cell).set('H'+r,F('C'+r+'-G'+r),{...cell,n:'+#,##0;-#,##0;"-"'})});
  const t=e+1;S.set('B'+t,'Total',sumt);for(const c of 'CEFG')S.set(c+t,F('SUM('+c+'14:'+c+e+')'),sum);S.set('D'+t,F('SUM(D14:D'+e+')'),{...sum,n:'0%;-0%;"-"'}).set('H'+t,F('C'+t+'-G'+t),{...sum,n:'+#,##0;-#,##0;"-"'});
- S.set('B'+(t+2),'Safety fund (AED)',h2);[['Untouchable ('+setv('lock')+'% of income)','MIN(M8,'+till(INC)+'*'+setv('lock')/100+')'],['Free to use','M8-C'+(t+3)],['Still to save','MAX(0,G5-M8)']].forEach(([x,f],n)=>S.set('B'+(t+3+n),x,txt).set('C'+(t+3+n),F(f),{...cell,b:1}));
+ S.set('B'+(t+2),'Safety fund (AED)',h2);[['Untouchable ('+setv('lock')+'% of income)','MIN(M8,('+till(INC)+used.filter(borrowed).map(k=>'-IF('+M+'>=DATE('+k.slice(0,4)+','+(+k.slice(5))+',1),'+borrowed(k)+',0)').join('')+')*'+setv('lock')/100+')'],['Free to use','M8-C'+(t+3)],['Still to save','MAX(0,G5-M8)']].forEach(([x,f],n)=>S.set('B'+(t+3+n),x,txt).set('C'+(t+3+n),F(f),{...cell,b:1}));
  S.charts.push({ring:'Where the money went (AED)',cat:["'Summary'!$B$14:$B$"+e],val:"'Summary'!$C$14:$C$"+e,cols,at:[9,11],w:11.4,h:10.4},{bars:'This month and last month (AED)',cat:["'Summary'!$B$14:$B$"+e],sers:[['This month',"'Summary'!$C$14:$C$"+e,'257DE0'],['Last month',"'Summary'!$G$14:$G$"+e,'B6D5F8']],at:[9,28],w:11.4,h:9.6},{ring:'Safety fund (AED)',cat:["'Summary'!$B$"+(t+3)+':$B$'+(t+5)],val:"'Summary'!$C$"+(t+3)+':$C$'+(t+5),cols:['257DE0','00B894','D5DBE3'],at:[1,t+6],w:9.4,h:7.6});
  // ---- Notes
  const notes=[];for(const k of[...used].reverse())for(const i of ITEMS){const n=get(k,'n_'+i[0]);if(n)notes.push([k,name(i),n])}
