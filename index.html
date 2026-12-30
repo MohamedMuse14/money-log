@@ -239,7 +239,7 @@ dialog{width:480px;padding:24px}
 <dialog id="dlg"><form method="dialog"><h2 id="dt" tabindex="-1" style="outline:0;margin:0 0 6px;font-size:19px"></h2><p id="dp"></p><div id="dc" class="btns"></div><input id="di" class="amt" inputmode="decimal" autocomplete="off" aria-labelledby="dt"><textarea id="da" rows="6" aria-labelledby="dt"></textarea><div class="btns"><button value="no" formnovalidate>Cancel</button><button class="main" id="dok" value="ok"></button></div></form></dialog>
 <script>
 history.scrollRestoration='manual';
-const KEY='moneylog',BASE={rate:3.6725,target:45,goal:50000};
+const KEY='moneylog',BASE={rate:3.6725,target:45,goal:50000,lock:10};
 const ITEMS=[],BI=[['salary','Salary','AED','in'],['extra','Extra income','AED','in'],['credit','Credit payment','AED','out'],['fwife',"Father's wife",'USD','out'],['rent','My family: rent and bills','USD','out'],['wbills','My family: other','USD','out'],['mbills','Mother: bills','USD','out'],['mmed','Mother: medical','USD','out'],['mother','Mother: other','USD','out'],['emerg','Family emergency','USD','out'],['loan','Loan','USD','out'],['father',"Father's money",'AED','out'],['other','Other','AED','out']];
 const $=i=>document.getElementById(i),fmt=n=>(Math.sign(n)*Math.round(Math.abs(n))||0).toLocaleString('en-US');
 const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
@@ -262,21 +262,25 @@ let t;function say(s){$('msg').textContent=s;$('msg').hidden=false;clearTimeout(
 // "1,200" and "1200.5" are numbers; anything else is refused
 function num(s){s=String(s).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/٫/g,'.').replace(/[,\s٬]/g,'');if(s==='')return null;return /^\d*\.?\d+$|^\d+\.$/.test(s)?+s:NaN}
 const get=(k,id)=>(db.months[k]||{})[id];
-function put(id,v){const m=db.months[cur]||(db.months[cur]={});if(v===null)delete m[id];else m[id]=Math.round(v*100)/100;if(!v)delete m['p_'+id];if(m.src){const[x,y]=sums(cur);if(y<=x||m.src=='later'&&x>0)delete m.src}const ok=store(),i=by(id);if(ok&&v&&done(i))setTimeout(()=>say('Well done! '+name(i)+' is finished and moved to Finished loans.'),0);return ok}
+function put(id,v){const m=db.months[cur]||(db.months[cur]={});if(v===null)delete m[id];else m[id]=Math.round(v*100)/100;if(!v)delete m['p_'+id];if(m.src){const[x,y]=sums(cur);const[n,k]=fundRaw();if(m.src=='lock'?n>=k-.005:y<=x||m.src=='later'&&x>0)delete m.src}const ok=store(),i=by(id);if(ok&&v&&done(i))setTimeout(()=>say('Well done! '+name(i)+' is finished and moved to Finished loans.'),0);return ok}
 function raw(id,v){const m=db.months[cur]||(db.months[cur]={});if(v==null||v==='')delete m[id];else m[id]=v;return store()}
 // every payment passes here first: not more than what is left of a loan, and not more than the income without saying where the money is from
 const cents=n=>Math.round(n*100)/100,amount=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
+const other=n=>[['extra','Extra money I got','Adds '+amount(n)+' AED to '+name(by('extra'))],['loan','I borrowed it','Adds the money, then you create the new loan']],emergency=['lock','Emergency: use the untouchable part','Your next savings fill it again first'];
 async function pay(i,v){const id=i[0],was=get(cur,id)||0;v=v===null?null:cents(v);if(i[3]!='out'||!(v>was))return put(id,v);
  if(isLoan(id)&&db.owe[id]>0){const room=Math.max(0,cents(db.owe[id]-paidAll(id)+was));if(v>room){
   if(room<=was){await ask({title:'More than you owe',text:name(i)+' is already fully paid. If you owe more, press Edit payments and change what is left.',ok:'OK'});return false}
   if(!await ask({title:'More than you owe',text:'You typed '+amount(v)+' '+i[2]+', but '+name(i)+' has only '+amount(room)+' '+i[2]+' left to pay'+(was?' this month, and that includes the '+amount(was)+' already typed':'')+'. If you owe more, change it with Edit payments.',ok:'Pay '+amount(room)}))return false;v=room}}
  const [a,b]=sums(cur),after=b+(v-was)*(i[2]=='USD'?S('rate'):1);let src=null,part=0;
  if(after>a+.005&&!(a==0&&get(cur,'src')=='later')){part=Math.ceil(cents((after-Math.max(a,b))*100))/100;
-  let total=0;for(const k in db.months){const[x,y]=sums(k);total+=x-y}const left=Math.max(0,cents(total-Math.max(0,a-b))),enough=left+.005>=part;
+  const[total,keep]=fundRaw(),all=Math.max(0,cents(total-Math.max(0,a-b))),left=Math.max(0,cents(all-keep)),enough=left+.005>=part;
   src=await ask({title:a?'This is more than your income':'No income typed yet',text:(a?'Income in '+nice(cur)+': '+fmt(a)+' AED. With this payment you have paid '+fmt(after)+' AED.':'You have not typed your income for '+nice(cur)+'.')+' Where do these '+amount(part)+' AED come from?',choices:[
    ...(a?[]:[['later','My salary comes later','I will type it when I get it']]),
-   ['fund','My safety fund',enough?fmt(left)+' AED is there':'Only '+fmt(left)+' AED is there',!enough],['extra','Extra money I got','Adds '+amount(part)+' AED to '+name(by('extra'))],['loan','I borrowed it','Adds the money, then you create the new loan']]});
+   ['fund','My safety fund',enough?fmt(left)+' AED is free to use':'Only '+fmt(left)+' AED is free to use',!enough],...other(part),...(!enough&&all+.005>=part?[emergency]:[])]});
   if(!src)return false;if(src=='extra'||src=='loan')put('extra',(get(cur,'extra')||0)+part);else raw('src',src)}
+ else if(get(cur,'src')!='later'&&get(cur,'src')!='lock'){const[total,keep]=fundRaw(),d=(v-was)*(i[2]=='USD'?S('rate'):1);if(total>0&&total-d<keep-.005){const free=Math.max(0,total-keep);part=Math.ceil(cents((d-free)*100))/100;
+  src=await ask({title:'This uses your untouchable savings',text:'You keep '+S('lock')+'% of your income. '+(free>=1?'Only '+fmt(free)+' AED is free to use now':'Nothing else is free to use now')+', so this payment is '+amount(part)+' AED too much. Pay less, or say where the money comes from.',choices:[...other(part),emergency]});
+  if(!src)return false;if(src=='lock')raw('src','lock');else put('extra',(get(cur,'extra')||0)+part)}}
  const ok=put(id,v);if(ok&&src=='loan'){draw();editPay(null,'loan');$('eleft').value=String(part)}return ok}
 async function tick(i){const id='p_'+i[0];if(get(cur,id)){if(raw(id,null))say('Not paid yet');draw();return}
  if(!get(cur,i[0])){const l=db.lim[i[0]],s=await ask({title:name(i)+': how much did you pay?',text:'In '+i[2]+'.'+(l?' Your usual amount is already there.':''),ok:'Paid',input:1,value:l?String(l):''});if(s===null)return;const v=num(s);if(!v){say('Type an amount, please');return}if(!await pay(i,v)){draw();return}}
@@ -301,7 +305,10 @@ function drawOwe(){let tot=0,h=document.createDocumentFragment();const line=(a,b
  if(Object.keys(db.owe).length){line('Total',fmt(tot)+' AED',1);line('In dollars',fmt(tot/S('rate'))+' USD');L.forEach(l=>line(...l))}else line('Set your starting amounts below','');$('owe').replaceChildren(h)}
 const fund=$('g-fund').appendChild(document.createElement('div'));
 // the safety fund is all that was saved, in every month together; spending more than the income takes it down
-function fundTotal(){let n=0;for(const k in db.months){const[a,b]=sums(k);n+=a-b}return Math.max(0,n)}
+// a part of every income (10%) is untouchable, the rest of the fund is free to use; what you save fills the untouchable part first
+function fundRaw(){let n=0,inc=0;for(const k in db.months){const[a,b]=sums(k);n+=a-b;inc+=a}return[n,inc*S('lock')/100]}
+const fundTotal=()=>Math.max(0,fundRaw()[0]);
+function parts(){const[n,want]=fundRaw(),f=Math.max(0,n),lock=Math.min(f,want);return{f,lock,free:f-lock,back:want-lock}}
 function sums(k){let a=0,b=0;for(const i of ITEMS){const v=(get(k,i[0])||0)*(i[2]=='USD'?S('rate'):1);if(i[3]=='in')a+=v;if(i[3]=='out')b+=v}return[a,b]}
 function draw(){
  build();
@@ -314,12 +321,12 @@ function draw(){
  drawDue();filterLog();
  const[a,b]=sums(cur),s=a-b,g=a*S('target')/100;
  $('inc').textContent=fmt(a)+' AED';$('paid').textContent=fmt(b)+' AED';
- $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?get(cur,'src')=='fund'?'Paid more than income, from your safety fund':get(cur,'src')=='later'?'Paid before your salary':'Paid more than income':'Saved this month';
+ $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?get(cur,'src')=='lock'?'Paid from your untouchable savings':get(cur,'src')=='fund'?'Paid more than income, from your safety fund':get(cur,'src')=='later'?'Paid before your salary':'Paid more than income':'Saved this month';
  $('saved').textContent=fmt(Math.abs(s))+' AED';$('bar').style.width=(g>0?Math.max(0,Math.min(1,s/g))*100:0)+'%';
  $('target').textContent=a?(s>=g?S('target')+'% target reached!':'Target '+S('target')+'%: '+fmt(g)+' AED ('+fmt(g-s)+' to go)'):'Type your salary to see your target';
  drawOwe();
  const line=(x,y)=>{const d=el('div',null,'tot');d.append(el('span',x),el('strong',y));return d};
- fund.replaceChildren(line(s<0?'Taken out this month':'Added this month',fmt(Math.abs(s))+' AED'),line('In the fund now',fmt(fundTotal())+' of '+fmt(S('goal'))+' AED'),el('small','Automatic: what you save goes in, and what you spend comes out.'));
+ const Z=parts();fund.replaceChildren(line(s<0?'Taken out this month':'Added this month',fmt(Math.abs(s))+' AED'),line('In the fund now',fmt(fundTotal())+' of '+fmt(S('goal'))+' AED'),...(S('lock')?[line('🔒 Untouchable',fmt(Z.lock)+' AED'),line('Free to use',fmt(Z.free)+' AED'),...(Z.back>=1?[line('To put back',fmt(Z.back)+' AED')]:[])]:[]),el('small',(S('lock')?S('lock')+'% of every income is untouchable. ':'')+'Automatic: what you save goes in, and what you spend comes out.'));
  $('last').textContent=db.backup?'Last backup: '+new Date(db.backup).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'No backup yet';
 }
 // lines of the summary; my family is one line
@@ -357,9 +364,9 @@ function drawTabs(){
  if(tab=='home'){
   const s=inc-out,g=inc*S('target')/100,d=g>0?Math.max(0,Math.min(1,s/g)):0,H=$('hero');H.className='card'+(s<0?' bad':'');
   const v=ring([[d,'--h'],[1-d,null]],fmt(Math.abs(s)),s<0?'Overspent (AED)':'Saved (AED)',fmt(s)+' AED saved in '+nice(cur));v.style.setProperty('--h','#7fe0a5');
-  H.replaceChildren(v,el('p',!inc&&!out?'Nothing typed yet for '+nice(cur):s<0?get(cur,'src')=='fund'?'More than your income, taken from your safety fund':get(cur,'src')=='later'?'Paid before your salary. Type it when you get it':'You paid more than your income':!inc?'Type your salary to see your target':s>=g?'Well done, '+S('target')+'% target reached!':fmt(g-s)+' AED to go to your '+S('target')+'% target'));
-  let owe=0;const f=fundTotal();for(const i of DEBTS){let p=0;for(const k in db.months)p+=get(k,i[0])||0;owe+=Math.max(0,(db.owe[i[0]]||0)-p)*(i[2]=='USD'?S('rate'):1)}
-  $('four').replaceChildren(...[['Income',inc],['Paid',out],['Loans left',owe],['Safety fund',f]].map(([a,b])=>{const c=el('div',null,'card');c.append(el('small',a+' (AED)'),el('b',fmt(b)));return c}));
+  H.replaceChildren(v,el('p',!inc&&!out?'Nothing typed yet for '+nice(cur):s<0?get(cur,'src')=='lock'?'More than your income, taken from your untouchable savings':get(cur,'src')=='fund'?'More than your income, taken from your safety fund':get(cur,'src')=='later'?'Paid before your salary. Type it when you get it':'You paid more than your income':!inc?'Type your salary to see your target':s>=g?'Well done, '+S('target')+'% target reached!':fmt(g-s)+' AED to go to your '+S('target')+'% target'));
+  let owe=0;const Z=parts(),f=Z.f;for(const i of DEBTS){let p=0;for(const k in db.months)p+=get(k,i[0])||0;owe+=Math.max(0,(db.owe[i[0]]||0)-p)*(i[2]=='USD'?S('rate'):1)}
+  $('four').replaceChildren(...[['Income',inc],['Paid',out],['Loans left',owe],['Safety fund',f]].map(([a,b])=>{const c=el('div',null,'card');c.append(el('small',a+' (AED)'),el('b',fmt(b)));if(a=='Safety fund'&&S('lock'))c.append(el('small',fmt(Z.lock)+' untouchable'),el('small',fmt(Z.free)+' free to use'));return c}));
   $('bk').textContent=!db.backup?'No backup yet':Date.now()-db.backup>30*864e5?'Time for a new backup':'Backup is recent'}
  if(tab=='sum'){
   const g=GROUPS.map((x,n)=>[gname(x),aed(cur,x),'--c'+Math.min(n,8)]).filter(x=>x[1]>0),top=[...g].sort((a,b)=>b[1]-a[1]);
@@ -368,8 +375,8 @@ function drawTabs(){
   $('limits').replaceChildren(...(L.length?[ring(lp>=lm?[[1,'--c1']]:[[lp,'--c1'],[lm-lp,'--c0']],fmt(Math.abs(lm-lp)),lp>lm?'Over (AED)':'Left (AED)','Paid '+fmt(lp)+' of '+fmt(lm)+' AED'),...(over.length?[el('p','Over the limit: '+over.map(x=>x[0]+' by '+fmt(-x[3])).join(', '),'neg')]:[]),table(['AED','Paid','Limit','Left'],[...L,['Total',lp,lm,lm-lp]],1)]:[empty('No limits set yet. Set them on Home, under Backup and settings.')]));
   const V=LINES.map(l=>[lname(l),aed(cur,l),aed(last,l)]).filter(x=>x[1]||x[2]).map(x=>[...x,diff(x[1],x[2])]),lo=sums(last)[1],sh=k=>new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short'});
   $('versus').replaceChildren(V.length?table(['AED',sh(cur),sh(last),'Change'],[...V,['Total',out,lo,diff(out,lo)]],1):empty('Nothing to compare yet.'));
-  const f=fundTotal(),go=S('goal');
-  $('fundring').replaceChildren(ring([[Math.min(f,go),'--c2'],[Math.max(0,go-f),null]],go?Math.round(f/go*100)+'%':'0%','of the goal',fmt(f)+' of '+fmt(go)+' AED'),el('p',fmt(f)+' of '+fmt(go)+' AED, '+fmt(Math.max(0,go-f))+' to go'));
+  const Z=parts(),f=Z.f,go=S('goal'),g1=Math.min(Z.lock,go);
+  $('fundring').replaceChildren(ring([[g1,'--c0'],[Math.min(f,go)-g1,'--c2'],[Math.max(0,go-f),null]],go?Math.round(f/go*100)+'%':'0%','of the goal',fmt(f)+' of '+fmt(go)+' AED'),el('p',fmt(f)+' of '+fmt(go)+' AED, '+fmt(Math.max(0,go-f))+' to go'),...(S('lock')?[table(['Part','AED'],[[key('--c0','Untouchable'),Z.lock],[key('--c2','Free to use'),Z.free],['Total',f]],1)]:[]));
  }
  if(tab=='year'){
   const y=cur.slice(0,4),R=[];let a=0,b=0;
@@ -427,7 +434,7 @@ for(const b of document.querySelectorAll('#go button'))b.onclick=()=>show(b.data
 $('clear').onclick=async()=>{const k=cur;if(!await ask({title:'Clear '+nice(k)+'?',text:'This empties only '+nice(k)+', also its loan payments and savings. Other months stay.',ok:'Clear'}))return;undo={k,m:db.months[k]};delete db.months[k];if(store())say(nice(k)+' is cleared');draw()};
 $('undo').onclick=()=>{db.months[undo.k]=undo.m;undo=null;if(store())say('It is back');draw()};
 function setting(box,id,text,read,write){const n=el('div');n.style.margin='8px 0';const l=el('label',text),e=el('input',null,'amt');l.htmlFor=e.id=id;e.inputMode='decimal';e.autocomplete='off';const f=()=>{const v=read();e.value=v==null?'':v.toLocaleString('en-US',{maximumFractionDigits:4});l.textContent=typeof text=='function'?text():text};e.onchange=()=>{const v=num(e.value);if(Number.isNaN(v)||write(v)===false)say('Please check that number');else if(store())say('Saved');fill();draw()};n.append(l,e);$(box).append(n);return f}
-const fills=[['target','Savings target (% of income)',v=>v<=100],['goal','Safety fund goal (AED)',v=>v>0],['rate','AED for 1 USD',v=>v>0]].map(([k,x,ok])=>setting('sets','x-'+k,x,()=>S(k),v=>{if(v===null)delete db.set[k];else if(ok(v))db.set[k]=v;else return false}));
+const fills=[['target','Savings target (% of income)',v=>v<=100],['lock','Untouchable savings (% of income)',v=>v<=100],['goal','Safety fund goal (AED)',v=>v>0],['rate','AED for 1 USD',v=>v>0]].map(([k,x,ok])=>setting('sets','x-'+k,x,()=>S(k),v=>{if(v===null)delete db.set[k];else if(ok(v))db.set[k]=v;else return false}));
 // the list of payments, made again when the user adds or removes one, here or on another device
 let built=null,lims=[];
 function build(){const g=JSON.stringify(db.own);if(g===built)return;built=g;
@@ -592,8 +599,8 @@ function workbook(){
  const spent=(l,m)=>l.filter(id=>col[id]).map(id=>when(col[id],m)+(by(id)[2]=='USD'?'*$C$5':'')).join('+');
  rows.forEach((l,n)=>{const r=14+n,q=pr[l[0]];S.set('B'+r,lname(l),txt).set('C'+r,F(spent(l,M)),{...cell,b:1}).set('D'+r,F('IF($C$'+(e+1)+'>0,C'+r+'/$C$'+(e+1)+',0)'),{...cell,n:'0%;-0%;"-"'}).set('E'+r,q?F("IF('Plan'!D"+q+'="","",\'Plan\'!F'+q+')'):'',{...cell,h:'right'}).set('F'+r,F('IF(E'+r+'="","",E'+r+'-C'+r+')'),{...cell,h:'right'}).set('G'+r,F(spent(l,'EDATE('+M+',-1)')),cell).set('H'+r,F('C'+r+'-G'+r),{...cell,n:'+#,##0;-#,##0;"-"'})});
  const t=e+1;S.set('B'+t,'Total',sumt);for(const c of 'CEFG')S.set(c+t,F('SUM('+c+'14:'+c+e+')'),sum);S.set('D'+t,F('SUM(D14:D'+e+')'),{...sum,n:'0%;-0%;"-"'}).set('H'+t,F('C'+t+'-G'+t),{...sum,n:'+#,##0;-#,##0;"-"'});
- S.set('B'+(t+2),'Safety fund (AED)',h2);[['In the fund','M8'],['Still to save','MAX(0,G5-M8)']].forEach(([x,f],n)=>S.set('B'+(t+3+n),x,txt).set('C'+(t+3+n),F(f),{...cell,b:1}));
- S.charts.push({ring:'Where the money went (AED)',cat:["'Summary'!$B$14:$B$"+e],val:"'Summary'!$C$14:$C$"+e,cols,at:[9,11],w:11.4,h:10.4},{bars:'This month and last month (AED)',cat:["'Summary'!$B$14:$B$"+e],sers:[['This month',"'Summary'!$C$14:$C$"+e,'257DE0'],['Last month',"'Summary'!$G$14:$G$"+e,'B6D5F8']],at:[9,28],w:11.4,h:9.6},{ring:'Safety fund (AED)',cat:["'Summary'!$B$"+(t+3)+':$B$'+(t+4)],val:"'Summary'!$C$"+(t+3)+':$C$'+(t+4),cols:['00B894','D5DBE3'],at:[1,t+5],w:9.4,h:7.6});
+ S.set('B'+(t+2),'Safety fund (AED)',h2);[['Untouchable ('+setv('lock')+'% of income)',"MIN(M8,'Log'!"+INC+TR+'*'+setv('lock')/100+')'],['Free to use','M8-C'+(t+3)],['Still to save','MAX(0,G5-M8)']].forEach(([x,f],n)=>S.set('B'+(t+3+n),x,txt).set('C'+(t+3+n),F(f),{...cell,b:1}));
+ S.charts.push({ring:'Where the money went (AED)',cat:["'Summary'!$B$14:$B$"+e],val:"'Summary'!$C$14:$C$"+e,cols,at:[9,11],w:11.4,h:10.4},{bars:'This month and last month (AED)',cat:["'Summary'!$B$14:$B$"+e],sers:[['This month',"'Summary'!$C$14:$C$"+e,'257DE0'],['Last month',"'Summary'!$G$14:$G$"+e,'B6D5F8']],at:[9,28],w:11.4,h:9.6},{ring:'Safety fund (AED)',cat:["'Summary'!$B$"+(t+3)+':$B$'+(t+5)],val:"'Summary'!$C$"+(t+3)+':$C$'+(t+5),cols:['257DE0','00B894','D5DBE3'],at:[1,t+6],w:9.4,h:7.6});
  // ---- Notes
  const notes=[];for(const k of[...used].reverse())for(const i of ITEMS){const n=get(k,'n_'+i[0]);if(n)notes.push([k,name(i),n])}
  if(notes.length){const s=sheet('Notes',[2,16,28,60]);s.title('Notes','The notes you wrote in the app.','D');['Month','Payment','Note'].forEach((x,n)=>s.set(colName(n+2)+4,x,hl));notes.forEach(([k,a,b],n)=>s.set('B'+(5+n),MONTHS(k),{...txt,n:MY,h:'left'}).set('C'+(5+n),a,txt).set('D'+(5+n),b,{...txt,w:1}))}
@@ -633,8 +640,8 @@ function soon(){if(gkey){clearTimeout(timer);timer=setTimeout(sync,1500)}}
 async function call(path,o={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{return await fetch(API+path,{cache:'no-store',...o,signal:c.signal,headers:{Authorization:'Bearer '+(o.key||gkey),Accept:'application/vnd.github+json'}})}finally{clearTimeout(t)}}
 const extra=(k,x)=>{const m=/^([nps])_(\w+)$/.exec(k);return !!m&&(custom(m[2])||BI.some(i=>i[3]=='out'&&i[0]==m[2]))&&(x===null||(m[1]!='n'?x===1:typeof x=='string'&&x.length>0&&x.length<=60))};
 function okPair(k,v){if(!Array.isArray(v)||typeof v[1]!='number'||!(v[1]>0))return false;const p=k.split('|'),x=v[0],pos=typeof x=='number'&&isFinite(x)&&x>=0,id=i=>custom(i)||BI.some(j=>j[0]==i);
- if(p[0]=='m')return p.length==3&&/^\d{4}-(0[1-9]|1[0-2])$/.test(p[1])&&(p[2]=='src'&&(x===null||x==='fund'||x==='later')||extra(p[2],x)||id(p[2])&&(x===null||pos));
- if(p.length!=2)return false;if(p[0]=='c')return x===null?custom(p[1])||okSpec(p[1],'off'):typeof x=='string'&&okSpec(p[1],x);if(p[0]=='s')return p[1] in BASE&&(x===null||(p[1]=='target'?pos&&x<=100:pos&&x>0));
+ if(p[0]=='m')return p.length==3&&/^\d{4}-(0[1-9]|1[0-2])$/.test(p[1])&&(p[2]=='src'&&(x===null||x==='fund'||x==='later'||x==='lock')||extra(p[2],x)||id(p[2])&&(x===null||pos));
+ if(p.length!=2)return false;if(p[0]=='c')return x===null?custom(p[1])||okSpec(p[1],'off'):typeof x=='string'&&okSpec(p[1],x);if(p[0]=='s')return p[1] in BASE&&(x===null||(p[1]=='target'||p[1]=='lock'?pos&&x<=100:pos&&x>0));
  if(p[0]=='r')return id(p[1])&&(x===null||x===0||x===1);
  return 'nol'.includes(p[0])&&p[0].length==1&&id(p[1])&&(x===null||(p[0]=='n'?typeof x=='string'&&x.length<=30:pos))}
 // takes what is newer online into this device; gives back what the online file should hold
@@ -678,9 +685,9 @@ async function copy(s){try{await navigator.clipboard.writeText(s);return true}ca
 $('copy').onclick=async()=>{const m=db.months[cur]||{},l=ITEMS.filter(i=>m[i[0]]!=null);if(!l.length)return say('Nothing typed for this month');if(await copy('Update my sheet for '+nice(cur)+':\n'+l.map(i=>name(i)+(name(i)!=i[1]&&!custom(i[0])?' ('+i[1]+')':'')+': '+m[i[0]]+' '+i[2]).join('\n')))say('Copied. Paste it in Claude.')};
 $('backup').onclick=async()=>{if(await copy('MONEYLOG'+JSON.stringify({months:db.months,names:db.names,owe:db.owe,lim:db.lim,set:db.set,own:db.own,must:db.must}))){db.backup=Date.now();store();draw();say('Backup copied. Paste it somewhere safe.')}};
 $('restore').onclick=async()=>{const s=await ask({title:'Put back a backup',text:'Paste your backup here. It replaces everything on this phone.',ok:'Replace',area:1});if(s===null)return;
- try{let j=s.slice(s.indexOf('MONEYLOG')+8).trim();if(j.startsWith('{""'))j=j.replace(/"$/,'').replace(/""/g,'"');const o=JSON.parse(j);if(!s.includes('MONEYLOG')||!o.months||typeof o.months!='object')throw 0;const ms={},ns={},wn={};for(const k in o.own||{})if(okSpec(k,o.own[k]))wn[k]=o.own[k];const all=[...BI.map(i=>i[0]),...Object.keys(wn).filter(custom)];for(const k in o.months)if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k)){ms[k]={};for(const i of all){const v=o.months[k][i];if(typeof v=='number'&&v>=0)ms[k][i]=v}if(['fund','later'].includes(o.months[k].src))ms[k].src=o.months[k].src;for(const j in o.months[k])if(o.months[k][j]!==null&&extra(j,o.months[k][j]))ms[k][j]=o.months[k][j]}for(const i of all)if(o.names&&typeof o.names[i]=='string')ns[i]=o.names[i].slice(0,30);
+ try{let j=s.slice(s.indexOf('MONEYLOG')+8).trim();if(j.startsWith('{""'))j=j.replace(/"$/,'').replace(/""/g,'"');const o=JSON.parse(j);if(!s.includes('MONEYLOG')||!o.months||typeof o.months!='object')throw 0;const ms={},ns={},wn={};for(const k in o.own||{})if(okSpec(k,o.own[k]))wn[k]=o.own[k];const all=[...BI.map(i=>i[0]),...Object.keys(wn).filter(custom)];for(const k in o.months)if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k)){ms[k]={};for(const i of all){const v=o.months[k][i];if(typeof v=='number'&&v>=0)ms[k][i]=v}if(['fund','later','lock'].includes(o.months[k].src))ms[k].src=o.months[k].src;for(const j in o.months[k])if(o.months[k][j]!==null&&extra(j,o.months[k][j]))ms[k][j]=o.months[k][j]}for(const i of all)if(o.names&&typeof o.names[i]=='string')ns[i]=o.names[i].slice(0,30);
  const ow={};for(const i of all)if(o.owe&&typeof o.owe[i]=='number'&&o.owe[i]>=0)ow[i]=o.owe[i];
- const li={},se={};for(const i of all)if(o.lim&&typeof o.lim[i]=='number'&&o.lim[i]>=0)li[i]=o.lim[i];for(const k in BASE)if(o.set&&typeof o.set[k]=='number'&&o.set[k]>=0&&(k=='target'?o.set[k]<=100:o.set[k]>0))se[k]=o.set[k];
+ const li={},se={};for(const i of all)if(o.lim&&typeof o.lim[i]=='number'&&o.lim[i]>=0)li[i]=o.lim[i];for(const k in BASE)if(o.set&&typeof o.set[k]=='number'&&o.set[k]>=0&&(k=='target'||k=='lock'?o.set[k]<=100:o.set[k]>0))se[k]=o.set[k];
  const mu={};for(const i of all)if(o.must&&(o.must[i]===0||o.must[i]===1))mu[i]=o.must[i];db.must=mu;db.own=wn;db.lim=li;db.set=se;db.owe=ow;db.months=ms;db.names=ns;db.open={};if(store())say('Backup is back');fill();draw()}catch(e){say('This is not a full backup. Nothing changed.')}};
 // the PIN only hides the screen on this device; it is not sent anywhere
 const PK='moneylog-pin';let pin=null,hidAt=0;try{pin=JSON.parse(localStorage.getItem(PK))}catch(e){}
