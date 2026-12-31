@@ -283,6 +283,7 @@ header{padding:9px 28px}.nav{max-width:1300px;gap:6px;justify-content:flex-start
 .nav h1{min-width:134px;font-size:16.5px}.nav h1.yr{min-width:52px}.nav button{width:38px;height:38px;min-height:38px;font-size:19px;border:1px solid color-mix(in srgb,var(--ink) 22%,var(--card));font-weight:600}.nav button:hover{border-color:var(--blue);background:var(--tint)}.nav #look{position:static;width:38px;margin-left:10px}
 #t-more .phead,#t-find .phead{display:none}#t-pay .phead .back,#t-pay .phead h2{display:none}#t-pay .phead small{font-size:14px}}
 @media (min-width:1000px) and (max-height:620px){#tabs button{min-height:38px}.tl2 button{min-height:36px!important}.tl2{margin-top:10px!important;padding-top:9px}.brand{padding-bottom:11px;margin-bottom:9px}}
+#g-in{position:relative}#newInc{position:absolute;top:8px;right:12px;display:flex;align-items:center;gap:5px;min-height:32px;padding:2px 11px 2px 8px;font-size:13.5px}#newInc svg.i{width:16px;height:16px;stroke-width:2.4;color:var(--blue)}@media (prefers-color-scheme:dark){#newInc svg.i{color:#8db9f5}}#g-in h2{min-height:26px}
 </style>
 <script>
 // day or night: 'day', 'night', or nothing = the same as the phone. Runs before the page is drawn, so there is no flash
@@ -321,7 +322,7 @@ function paintLook(){for(const x of DARK)x.media.mediaText=look=='night'?'all':l
 </div>
 <div class="card" id="g-out"><div id="payBtns" role="group" aria-label="Payments and loans"><button id="newPay" class="main"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New payment or loan</button><button id="editPays"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Edit payments</button></div><h2>Money paid</h2><input type="search" id="lq" autocomplete="off" aria-label="Search the payments below" placeholder="Search"><div id="chips" role="group" aria-label="Show"><button data-f="">All</button><button data-f="paid">Paid</button><button data-f="not">Not paid</button></div><p id="lnone" hidden>Nothing to show here.</p></div>
 <div class="side" id="logR">
-<div class="card" id="g-in"><h2>Money in</h2></div>
+<div class="card" id="g-in"><h2>Money in</h2><button id="newInc"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button></div>
 <div class="card" id="g-fund"><h2>Safety fund</h2></div>
 <div class="card" id="clearCard"><button class="red" id="clear"></button><button id="undo" style="width:100%" hidden></button></div>
 </div>
@@ -353,7 +354,7 @@ function paintLook(){for(const x of DARK)x.media.mediaText=look=='night'?'all':l
 </div>
 </section>
 <section id="t-pay" hidden>
-<div class="phead"><button class="back" data-back aria-label="Back"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button><div class="ptitle"><h2>Payments and loans</h2><small id="paysub"></small></div><input type="search" id="pq" autocomplete="off" aria-label="Search payments and loans" placeholder="Search"><button class="main" id="newPay2"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New<span class="lg"> payment or loan</span></span></button></div>
+<div class="phead"><button class="back" data-back aria-label="Back"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button><div class="ptitle"><h2>Payments and loans</h2><small id="paysub"></small></div><input type="search" id="pq" autocomplete="off" aria-label="Search payments and loans" placeholder="Search"><button class="main" id="newPay2"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New<span class="lg"> payment, loan or income</span></span></button></div>
 <div class="cols">
 <div class="card" id="payon"><p id="pnone" hidden>Nothing found with this name.</p><div id="paylist"></div></div>
 <div class="side" id="payR">
@@ -393,7 +394,7 @@ function paintLook(){for(const x of DARK)x.media.mediaText=look=='night'?'all':l
 <div id="msg" role="status" hidden></div>
 <dialog id="edit"><form id="eform" novalidate><div class="phead"><button type="button" class="back" id="eback" aria-label="Back"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="et"></h2></div>
 <label for="ename">Name</label><input id="ename" maxlength="30" autocomplete="off" placeholder="For example: Car loan">
-<div id="ekindbox"><label for="ekind">What is it?</label><select id="ekind"><option value="loan">A loan that I pay back</option><option value="pay">A payment, with nothing owed</option></select></div>
+<div id="ekindbox"><label for="ekind">What is it?</label><select id="ekind"><option value="loan">A loan</option><option value="pay">A payment</option><option value="in">An income</option></select></div>
 <div id="ecurbox"><label for="ecur">Money</label><select id="ecur"><option value="AED">AED (dirham)</option><option value="USD">USD (dollar)</option></select></div>
 <div id="eowe"><label for="eleft">Left to pay now</label><input class="amt" id="eleft" inputmode="decimal" autocomplete="off" placeholder="0"></div>
 <div id="elimbox"><label for="elim" id="elimt"></label><input class="amt" id="elim" inputmode="decimal" autocomplete="off" placeholder="0"></div>
@@ -414,7 +415,7 @@ let cur=ym(new Date()),tab='home',undo=null;
 const name=i=>db.names[i[0]]||i[1];
 // every value has a time stamp, so the newest one wins when two devices meet
 // db.own holds the user's own payments, 'AED|loan' or 'USD|pay', and 'off' for a payment that was removed from the list
-const FIXED=['salary','extra','other'],custom=id=>/^x[a-z0-9]{6,10}$/.test(id),okSpec=(id,v)=>custom(id)?/^(AED|USD)\|(loan|pay)(\|off)?$/.test(v):v==='off'&&BI.some(i=>i[0]==id)&&!FIXED.includes(id);
+const FIXED=['salary','extra','other'],custom=id=>/^x[a-z0-9]{6,10}$/.test(id),okSpec=(id,v)=>custom(id)?/^(AED|USD)\|(loan|pay|in)(\|off)?$/.test(v):v==='off'&&BI.some(i=>i[0]==id)&&!FIXED.includes(id);
 const off=id=>/off$/.test(db.own[id]||''),isLoan=id=>custom(id)?/\|loan/.test(db.own[id]||''):['credit','father','loan'].includes(id);
 const PARTS={c:'own',m:'months',n:'names',o:'owe',l:'lim',s:'set',r:'must',f:'from',b:'born'};
 const YM=/^\d{4}-(0[1-9]|1[0-2])$/;
@@ -670,7 +671,7 @@ const fills=[['target','Savings target (%)',v=>v<=100],['lock','Untouchable savi
 // the list of payments, made again when the user adds or removes one, here or on another device
 let built=null,lims=[];
 function build(){const g=JSON.stringify(db.own);if(g===built)return;built=g;
- const mine=Object.keys(db.own).filter(k=>custom(k)&&okSpec(k,db.own[k])).sort().map(k=>[k,'My payment',db.own[k].slice(0,3),'out']);
+ const mine=Object.keys(db.own).filter(k=>custom(k)&&okSpec(k,db.own[k])).sort().map(k=>[k,'My payment',db.own[k].slice(0,3),/\|in\b/.test(db.own[k])?'in':'out']);
  ITEMS.splice(0,ITEMS.length,...BI.slice(0,-1),...mine,BI[BI.length-1]);
  LINES=ITEMS.filter(i=>i[3]=='out'&&i[0]!='wbills').map(i=>i[0]=='rent'?['rent','wbills']:[i[0]]);GROUPS=[...BG,...mine.map(i=>[i[0]])];DEBTS=ITEMS.filter(i=>isLoan(i[0])&&!off(i[0]));
  for(const e of document.querySelectorAll('#g-in .row,#g-out .row'))e.remove();ITEMS.forEach(addRow);
@@ -696,17 +697,19 @@ function drawPay(){const row=i=>{const id=i[0],loan=isLoan(id),gone=off(id),b=el
  $('paylist').replaceChildren(...grp('Income',on.filter(i=>i[3]=='in')),...grp('Payments',on.filter(i=>i[3]=='out'&&!isLoan(i[0]))),...grp('Loans',on.filter(i=>isLoan(i[0]))));$('paysub').textContent='Press one to change it'+(hid?'. '+hid+(hid==1?' starts':' start')+' in a later month':'');
  for(const [a,L] of [['payfin',fin],['payoff',out]]){$(a).hidden=!L.length;$(a).querySelector('summary').textContent=(a=='payfin'?'Finished loans':'Removed')+' ('+L.length+')';$(a+'list').replaceChildren(...L.map(row))}filterPay()}
 let editing=null;
-const loanRow=()=>{$('eowe').hidden=$('ekind').value!='loan'};
+const loanRow=()=>{const k=$('ekind').value;$('eowe').hidden=k!='loan';$('ename').placeholder='For example: '+(k=='in'?'Bonus':'Car loan');if(!editing||custom(editing[0]))$('elimbox').hidden=k=='in'};
 let made='';
 function editPay(i,kind){editing=i||null;made='';picked=!!kind;const id=i&&i[0],mine=!i||custom(id),loan=i?isLoan(id):kind=='loan';
- $('et').textContent=i?'Edit '+name(i):loan?'New loan':'New payment or loan';$('ename').value=i?name(i):'';$('ekind').value=loan?'loan':'pay';$('ecur').value=i?i[2]:'AED';
+ $('et').textContent=i?'Edit '+name(i):loan?'New loan':kind=='in'?'New income':'New payment, loan or income';$('ename').value=i?name(i):'';$('ekind').value=loan?'loan':i&&i[3]=='in'||kind=='in'?'in':'pay';$('ecur').value=i?i[2]:'AED';
+ // what was already used in a month stays income, or stays a payment
+ $('ekind').disabled=!!i&&i[3]=='in'&&usedIn(id);$('ekind').lastElementChild.disabled=!!i&&i[3]!='in'&&(usedIn(id)||db.owe[id]>0);
  $('ekindbox').hidden=!mine;$('ecurbox').hidden=!mine;$('ecur').disabled=!!i&&(usedIn(id)||db.owe[id]>0||db.lim[id]>0);
  $('eleft').value=$('eleft').old=i&&db.owe[id]!=null?String(leftOf(i)):'';$('elim').value=i&&db.lim[id]!=null?String(db.lim[id]):'';
  $('elimbox').hidden=!!i&&!oneLim(id);$('elimt').textContent='Monthly budget'+(id=='rent'?' for '+lname(['rent','wbills']):'')+' (or empty)';
  $('eoff').hidden=!i||FIXED.includes(id);$('eoff').textContent='Remove '+(i?name(i):'');$('eerr').textContent='';loanRow();if(i&&!mine)$('eowe').hidden=!loan;$('edit').showModal();if(!i)$('ename').focus()}
-let picked=false;$('ekind').onchange=()=>{picked=true;loanRow()};$('ename').oninput=()=>{if(!editing&&!picked){$('ekind').value=/loan/i.test($('ename').value)?'loan':'pay';loanRow()}};
+let picked=false;$('ekind').onchange=()=>{picked=true;loanRow()};$('ename').oninput=()=>{if(!editing&&!picked){const v=$('ename').value;$('ekind').value=/loan/i.test(v)?'loan':/income|salary|bonus|rent from|commission/i.test(v)?'in':'pay';loanRow()}};
 $('eform').onsubmit=async e=>{e.preventDefault();const bad=x=>{$('eerr').textContent=x};const n=$('ename').value.trim().replace(/\s+/g,' '),loan=!$('eowe').hidden,left=num($('eleft').value),lim=num($('elim').value);
- if(!n)return bad('Type a name, for example: Car loan.');if(Number.isNaN(left)&&loan||Number.isNaN(lim))return bad('Amounts can have numbers only.');
+ if(!n)return bad('Type a name, for example: '+($('ekind').value=='in'?'Bonus.':'Car loan.'));if(Number.isNaN(left)&&loan||Number.isNaN(lim))return bad('Amounts can have numbers only.');
  let i=editing;if(ITEMS.some(j=>!(i&&j[0]==i[0])&&name(j).toLowerCase()==n.toLowerCase()))return bad('You already have "'+n+'". '+'Choose another name.');
  if(!i&&Object.keys(db.own).filter(custom).length>=20)return bad('You already have 20 of your own payments. Remove one first.');
  if(loan&&!i&&!left)return bad('Type how much is left to pay.');
@@ -734,7 +737,7 @@ $('eoff').onclick=async()=>{const i=editing,id=i[0],used=usedIn(id),o=origin(id)
  if(take)addExtra(o.k,-take);
  if(custom(id)){fixBorn(id);if(used){db.own[id]=db.own[id].replace(/(\|off)?$/,'|off');if(take)db.from[id]=o.k+'|'+take+'|'+db.from[id].split('|')[2]+'|x'}else for(const p of ['own','names','owe','lim','must','from','born'])delete db[p][id]}else db.own[id]='off';
  if(store())say(name(i)+' is removed'+(take?', '+nice(o.k)+' is corrected':''));fill();draw()};
-$('newPay').onclick=$('newPay2').onclick=()=>editPay();$('newLoan').onclick=()=>editPay(null,'loan');$('editPays').onclick=()=>show('pay');
+$('newPay').onclick=$('newPay2').onclick=()=>editPay();$('newLoan').onclick=()=>editPay(null,'loan');$('newInc').onclick=()=>editPay(null,'in');$('editPays').onclick=()=>show('pay');
 let setG='bud';function drawSet(){$('t-more').dataset.g=setG;for(const b of document.querySelectorAll('#setTabs button'))b.setAttribute('aria-pressed',b.dataset.g==setG)}for(const b of document.querySelectorAll('#setTabs button'))b.onclick=()=>{setG=b.dataset.g;drawSet();scrollTo(0,0)};drawSet();
 $('startBox').addEventListener('keydown',e=>{if(e.key=='Escape')$('startBox').open=false});document.addEventListener('pointerdown',e=>{if($('startBox').open&&!$('startBox').contains(e.target)&&!e.target.closest('dialog')&&!Object.keys(drafts).some(k=>k.startsWith('s-')))$('startBox').open=false});
 // ---- the Excel file: an empty workbook is filled in, worked out here, and saved
@@ -796,7 +799,7 @@ function workbook(){
    title(t,sub,to){s.span('B1',to+'1',t,{bg:NAVY,c:'FFFFFF',b:1,sz:18,in:1});s.rows[1]=34;s.span('B2',to+'2',sub,{c:SOFT,sz:9.5,in:1,w:1});s.rows[2]=30}};sheets.push(s);return s},F=f=>({f}),MONTHS=k=>{const[y,m]=k.split('-');return serial(+y,+m,1)};
  // which months and which columns
  const used=Object.keys(db.months).filter(k=>Object.keys(db.months[k]).length).sort(),now=ym(new Date()),max=(a,b)=>a>b?a:b,first=used.length&&used[0]<cur?used[0]:cur,end=max(max(used[used.length-1]||cur,cur),now),list=[];for(let k=first;k<=end.slice(0,4)+'-12';k=shift(k,1))list.push(k);
- const ever=id=>Object.values(db.months).some(m=>m[id]),ins=ITEMS.filter(i=>i[3]=='in'),outs=ITEMS.filter(i=>i[3]=='out'&&(!off(i[0])||ever(i[0]))),col={};[...ins,...outs].forEach((i,n)=>col[i[0]]=colName(n+2));
+ const ever=id=>Object.values(db.months).some(m=>m[id]),ins=ITEMS.filter(i=>i[3]=='in'&&(!off(i[0])||ever(i[0]))),outs=ITEMS.filter(i=>i[3]=='out'&&(!off(i[0])||ever(i[0]))),col={};[...ins,...outs].forEach((i,n)=>col[i[0]]=colName(n+2));
  const I1=col[ins[0][0]],I2=col[ins[ins.length-1][0]],O1=col[outs[0][0]],O2=col[outs[outs.length-1][0]],after=n=>colName(colNo(O2)+n),INC=after(1),PAID=after(2),SAV=after(3),PCT=after(4),FUND=after(5),R0=6,R1=R0+list.length-1,TR=R1+1;
  const RATE="'Summary'!$C$5",L=(c,a=R0,b=R1)=>"'Log'!$"+c+'$'+a+':$'+c+'$'+b,when=(c,m)=>'SUMIFS('+L(c)+','+L('A')+','+m+')';
  const today=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
