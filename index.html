@@ -284,6 +284,7 @@ header{padding:9px 28px}.nav{max-width:1300px;gap:6px;justify-content:flex-start
 #t-more .phead,#t-find .phead{display:none}#t-pay .phead .back,#t-pay .phead h2{display:none}#t-pay .phead small{font-size:14px}}
 @media (min-width:1000px) and (max-height:620px){#tabs button{min-height:38px}.tl2 button{min-height:36px!important}.tl2{margin-top:10px!important;padding-top:9px}.brand{padding-bottom:11px;margin-bottom:9px}}
 #g-in{position:relative}#newInc{position:absolute;top:8px;right:12px;display:flex;align-items:center;gap:5px;min-height:32px;padding:2px 11px 2px 8px;font-size:13.5px}#newInc svg.i{width:16px;height:16px;stroke-width:2.4;color:var(--blue)}@media (prefers-color-scheme:dark){#newInc svg.i{color:#8db9f5}}#g-in h2{min-height:26px}
+#borBox{display:grid;gap:4px;padding:4px 0}#borBox>span{font-size:15px}#borBox>span small{font-size:12px;color:var(--soft)}#borGo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-direction:row-reverse;width:100%;min-height:40px;padding:4px 10px;border-style:dashed;background:none}#borGo b{font-size:17px;font-variant-numeric:tabular-nums}#borGo small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--soft);font-size:13px}@media (max-width:999px){#borBox{grid-column:1/-1;padding:0}#borBox>span{font-size:inherit}}
 </style>
 <script>
 // day or night: 'day', 'night', or nothing = the same as the phone. Runs before the page is drawn, so there is no flash
@@ -322,7 +323,7 @@ function paintLook(){for(const x of DARK)x.media.mediaText=look=='night'?'all':l
 </div>
 <div class="card" id="g-out"><div id="payBtns" role="group" aria-label="Payments and loans"><button id="newPay" class="main"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New payment or loan</button><button id="editPays"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Edit payments</button></div><h2>Money paid</h2><input type="search" id="lq" autocomplete="off" aria-label="Search the payments below" placeholder="Search"><div id="chips" role="group" aria-label="Show"><button data-f="">All</button><button data-f="paid">Paid</button><button data-f="not">Not paid</button></div><p id="lnone" hidden>Nothing to show here.</p></div>
 <div class="side" id="logR">
-<div class="card" id="g-in"><h2>Money in</h2><button id="newInc"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button></div>
+<div class="card" id="g-in"><h2>Money in</h2><div id="borBox" hidden><span>Borrowed <small>AED</small></span><button id="borGo"><b id="borV"></b><small id="borN"></small></button></div><button id="newInc"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button></div>
 <div class="card" id="g-fund"><h2>Safety fund</h2></div>
 <div class="card" id="clearCard"><button class="red" id="clear"></button><button id="undo" style="width:100%" hidden></button></div>
 </div>
@@ -490,8 +491,8 @@ function addRow(i){
   d.firstChild.onclick=()=>tick(i);d.lastChild.onclick=()=>note(i)}
  $('g-'+i[3]).append(r);
  const inp=r.querySelector('input');
- const B=r.querySelector('button'),F=FIELD[i[0]]=field(inp,B,()=>cur+'|'+i[0],()=>{const v=get(cur,i[0]);return v==null?'':v.toLocaleString('en-US')},v=>pay(i,v),()=>name(i));
- B.onclick=async()=>{if(F.dirty())return F.commit();const s=await ask({title:'Add to '+name(i),text:'Now: '+(get(cur,i[0])||0).toLocaleString('en-US')+' '+i[2]+'. Type the new payment.',ok:'Add',input:1});if(s===null)return;const v=num(s);if(v===null||Number.isNaN(v)){say('Numbers only, please');return}if(await pay(i,(get(cur,i[0])||0)+v))say('Added');draw()};
+ const B=r.querySelector('button'),F=FIELD[i[0]]=field(inp,B,()=>cur+'|'+i[0],()=>{const v=mineOf(cur,i[0]);return v==null?'':v.toLocaleString('en-US')},v=>{const w=i[0]=='extra'?borrowed(cur):0;return pay(i,w?cents((v||0)+w):v)},()=>name(i));
+ B.onclick=async()=>{if(F.dirty())return F.commit();const s=await ask({title:'Add to '+name(i),text:'Now: '+(mineOf(cur,i[0])||0).toLocaleString('en-US')+' '+i[2]+'. Type the new payment.',ok:'Add',input:1});if(s===null)return;const v=num(s);if(v===null||Number.isNaN(v)){say('Numbers only, please');return}if(await pay(i,(get(cur,i[0])||0)+v))say('Added');draw()};
 }
 let DEBTS=[];
 function addStart(i){const n=document.createElement('div');n.style.margin='8px 0';n.innerHTML='<label for="s-'+i[0]+'"></label><div class="sv"><input class="amt" id="s-'+i[0]+'" inputmode="decimal" autocomplete="off" placeholder="0"><button class="main" hidden>Save</button></div>';const e=n.querySelector('input'),b=n.querySelector('button');const F=FIELD['s-'+i[0]]=field(e,b,()=>'s-'+i[0],()=>db.owe[i[0]]==null?'':db.owe[i[0]].toLocaleString('en-US'),v=>{const id=i[0],p=paidAll(id);if(db.owe[id]>0&&!(v>p)&&leftOf(i)>0){ask({title:'This would finish '+label(i),text:(p?'You have paid '+amount(p)+' '+i[2]+' so far. ':'Nothing is paid yet. ')+'A loan finishes only when it is paid. Type the payment in the Log, or remove the loan if it was a mistake.',ok:'OK'});return false}if(v===null)delete db.owe[id];else db.owe[id]=v;return store()});b.onclick=F.commit;$('starts').append(n)}
@@ -523,7 +524,7 @@ function draw(){
  for(const i of ITEMS)if(i[3]=='out'){const[x,y]=$('a-'+i[0]).parentNode.querySelector('.sub').children,p=!!get(cur,'p_'+i[0]),n=get(cur,'n_'+i[0]);x.textContent=p?'✓ Paid':'Paid?';x.setAttribute('aria-pressed',p);x.title=p?'Paid':'Press when it is paid';x.setAttribute('aria-label',name(i)+(p?': paid':': mark as paid'));y.textContent=n||'+ Note';y.classList.toggle('has',!!n);y.title=n||'Add a note';y.setAttribute('aria-label',(n?'Note: '+n+'. Change note for ':'Add a note for ')+name(i));x.disabled=y.disabled=L;y.hidden=L&&!n;x.hidden=L&&!p}
  drawDue();filterLog();
  const[a,b]=sums(cur),s=Math.round(a)-Math.round(b),g=Math.round(a*S('target')/100);
- $('inc').textContent=fmt(a)+' AED';$('bor').parentNode.hidden=!borrowed(cur);$('bor').textContent=fmt(borrowed(cur))+' AED';$('paid').textContent=fmt(b)+' AED';const kp=keepOf(cur);$('kept').parentNode.hidden=!(kp>=.5);$('keptL').textContent='Untouchable ('+S('lock')+'%)';$('kept').textContent='−'+fmt(kp)+' AED';$('canuse').parentNode.hidden=!a;$('canuse').textContent=leftNow()+' AED';
+ $('inc').textContent=fmt(a)+' AED';$('bor').parentNode.hidden=!borrowed(cur);$('bor').textContent=fmt(borrowed(cur))+' AED';$('borBox').hidden=!borrowed(cur);$('borV').textContent=amount(borrowed(cur));$('borN').textContent=loansIn(cur).map(x=>name(by(x.id))).join(', ');$('borGo').onclick=()=>show('loans');$('g-in').append($('borBox'));$('paid').textContent=fmt(b)+' AED';const kp=keepOf(cur);$('kept').parentNode.hidden=!(kp>=.5);$('keptL').textContent='Untouchable ('+S('lock')+'%)';$('kept').textContent='−'+fmt(kp)+' AED';$('canuse').parentNode.hidden=!a;$('canuse').textContent=leftNow()+' AED';
  $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?source()=='lock'?'Paid more than income':source()=='fund'?'Used from earlier savings':source()=='later'?'Paid before your salary':'Paid more than income':'Saved this month';
  $('saved').textContent=fmt(Math.abs(s))+' AED';$('bar').style.width=(g>0?Math.max(0,Math.min(1,s/g))*100:0)+'%';
  $('target').textContent=a?(s>=g?S('target')+'% target reached!':'Target '+S('target')+'%: '+fmt(g)+' AED ('+fmt(g-s)+' to go)'):'Type your salary to see your target';
@@ -540,6 +541,8 @@ const pre=i=>name(i).split(':')[0].trim(),lname=l=>l.length>1?pre(by(l[0])):name
 const FROM=/^(\d{4}-(?:0[1-9]|1[0-2]))\|(\d+(?:\.\d+)?)\|([a-z0-9]+)(\|x)?$/,origin=id=>{const m=FROM.exec(db.from[id]||'');return m&&{k:m[1],n:+m[2],i:by(m[3]),out:!!m[4]}},why=id=>{const o=origin(id);return o?'borrowed in '+nice(o.k)+(o.i?' for '+name(o.i):''):''};
 // borrowed money sits in Extra income of its month, but it is not income of your own
 const loansIn=k=>Object.keys(db.from).map(id=>({id,o:origin(id)})).filter(x=>x.o&&!x.o.out&&x.o.k==k&&db.own[x.id]),borrowed=k=>Math.min(get(k,'extra')||0,loansIn(k).reduce((n,x)=>n+x.o.n,0));
+// in the saved numbers it is one amount, 'extra'; on the screen and in Excel it is two: your own, and borrowed
+const mineOf=(k,id)=>{const v=get(k,id);if(id=='_bor')return borrowed(k)||undefined;if(id!='extra'||v==null)return v;const w=borrowed(k);return w?cents(v-w)||undefined:v};
 const addExtra=(k,n)=>{const m=db.months[k]||(db.months[k]={}),v=Math.max(0,cents((m.extra||0)+n));if(v)m.extra=v;else delete m.extra};
 const aed=(k,ids)=>ids.reduce((n,id)=>n+(get(k,id)||0)*(by(id)[2]=='USD'?S('rate'):1),0);
 const BG=[['credit'],['fwife'],['rent','wbills'],['mbills','mmed','mother'],['emerg'],['loan'],['father'],['other']];let GROUPS=[];
@@ -638,7 +641,7 @@ let depth=0;function show(t,old){if(document.activeElement)document.activeElemen
 history.replaceState({t:'home',n:0},'');addEventListener('popstate',e=>{const x=e.state||{};depth=x.n||0;if($('edit').open)$('edit').close();show(x.t||'home',1)});
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>depth>0?history.back():show('home',1);
 // one line for one payment in one month; pressing it opens that month in the log
-function hit(k,i,month){const v=get(k,i[0])||0,n=get(k,'n_'+i[0]),b=el('button',null,'hit'),l=el('span'),r=el('span',null,'r');l.append(el('b',name(i)));const sub=[month?nice(k):'',n||''].filter(x=>x).join(', ');if(sub)l.append(' ',el('small',sub));r.append(el('b',fmt(v*(i[2]=='USD'?S('rate'):1))+' AED'));if(i[2]=='USD')r.append(el('small',v.toLocaleString('en-US')+' USD'));b.append(l,r);
+function hit(k,i,month){const v=get(k,i[0])||0,bw=i[0]=='extra'?borrowed(k):0,n=get(k,'n_'+i[0]),b=el('button',null,'hit'),l=el('span'),r=el('span',null,'r');l.append(el('b',name(i)));const sub=[month?nice(k):'',bw?amount(bw)+' of it is borrowed':'',n||''].filter(x=>x).join(', ');if(sub)l.append(' ',el('small',sub));r.append(el('b',fmt(v*(i[2]=='USD'?S('rate'):1))+' AED'));if(i[2]=='USD')r.append(el('small',v.toLocaleString('en-US')+' USD'));b.append(l,r);
  b.onclick=()=>openAt(k,i[0]);return b}
 function openAt(k,id){cur=k;show('log');const e=$('a-'+id);if(e){const w=e.parentNode;w.scrollIntoView({block:'center'});w.classList.add('flash');setTimeout(()=>w.classList.remove('flash'),1600)}}
 // money borrowed in this month, and what it was for
@@ -735,7 +738,7 @@ $('edit').addEventListener('close',()=>{const l=lend;lend=null;made='';if(l)l.re
 $('ecancel').onclick=$('eback').onclick=()=>$('edit').close();
 $('eoff').onclick=async()=>{const i=editing,id=i[0],used=usedIn(id),o=origin(id),take=o&&!o.out?Math.min(o.n,get(o.k,'extra')||0):0,P=isLoan(id)?Object.keys(db.months).filter(k=>get(k,id)>0).sort():[],T=[];$('edit').close();
  if(o){const[a,b]=sums(o.k),v=cents(a-take-b);T.push('You borrowed '+amount(o.n)+' AED in '+nice(o.k)+(o.i?' and used it for: '+name(o.i):'')+'.');
-  T.push(take?'If you remove it, '+amount(take)+' AED leaves Extra income in '+nice(o.k)+'. That month will then show: income '+fmt(a-take)+', paid '+fmt(b)+', '+(v<0?'paid more than income '+fmt(-v):'saved '+fmt(v))+' AED.':'This money is no longer in Extra income in '+nice(o.k)+', so that month does not change.')}
+  T.push(take?'If you remove it, '+amount(take)+' AED leaves Borrowed money in '+nice(o.k)+'. That month will then show: income '+fmt(a-take)+', paid '+fmt(b)+', '+(v<0?'paid more than income '+fmt(-v):'saved '+fmt(v))+' AED.':'This money is no longer in the income in '+nice(o.k)+', so that month does not change.')}
  if(P.length)T.push('You paid back '+amount(paidAll(id))+' '+i[2]+' in '+P.map(nice).join(', ')+'. These payments stay in those months.');
  else if(!o)T.push(used?'It leaves your list. What you already paid stays in those months.':custom(id)?'Nothing was paid in it, so it is deleted.':'It leaves your list.');
  if(isLoan(id)&&leftOf(i)>0)T.push(amount(leftOf(i))+' '+i[2]+' is still left to pay.');
@@ -806,7 +809,7 @@ function workbook(){
    title(t,sub,to){s.span('B1',to+'1',t,{bg:NAVY,c:'FFFFFF',b:1,sz:18,in:1});s.rows[1]=34;s.span('B2',to+'2',sub,{c:SOFT,sz:9.5,in:1,w:1});s.rows[2]=30}};sheets.push(s);return s},F=f=>({f}),MONTHS=k=>{const[y,m]=k.split('-');return serial(+y,+m,1)};
  // which months and which columns
  const used=Object.keys(db.months).filter(k=>Object.keys(db.months[k]).length).sort(),now=ym(new Date()),max=(a,b)=>a>b?a:b,first=used.length&&used[0]<cur?used[0]:cur,end=max(max(used[used.length-1]||cur,cur),now),list=[];for(let k=first;k<=end.slice(0,4)+'-12';k=shift(k,1))list.push(k);
- const ever=id=>Object.values(db.months).some(m=>m[id]),ins=ITEMS.filter(i=>i[3]=='in'&&(!off(i[0])||ever(i[0]))),outs=ITEMS.filter(i=>i[3]=='out'&&(!off(i[0])||ever(i[0]))),col={};[...ins,...outs].forEach((i,n)=>col[i[0]]=colName(n+2));
+ const ever=id=>Object.values(db.months).some(m=>m[id]),ins=[...ITEMS.filter(i=>i[3]=='in'&&(!off(i[0])||ever(i[0]))),...(Object.keys(db.months).some(borrowed)?[['_bor','Borrowed','AED','in']]:[])],outs=ITEMS.filter(i=>i[3]=='out'&&(!off(i[0])||ever(i[0]))),col={};[...ins,...outs].forEach((i,n)=>col[i[0]]=colName(n+2));
  const I1=col[ins[0][0]],I2=col[ins[ins.length-1][0]],O1=col[outs[0][0]],O2=col[outs[outs.length-1][0]],after=n=>colName(colNo(O2)+n),INC=after(1),PAID=after(2),SAV=after(3),PCT=after(4),FUND=after(5),R0=6,R1=R0+list.length-1,TR=R1+1;
  const RATE="'Summary'!$C$5",L=(c,a=R0,b=R1)=>"'Log'!$"+c+'$'+a+':$'+c+'$'+b,when=(c,m)=>'SUMIFS('+L(c)+','+L('A')+','+m+')';
  const today=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
@@ -819,7 +822,7 @@ function workbook(){
  [[INC,'Total income','AED'],[PAID,'Total paid','AED'],[SAV,'Saved','AED'],[PCT,'Saved %','%'],[FUND,'Safety fund','AED']].forEach(([c,a,b])=>G.set(c+4,a,{...head,bg:'1D5BB8'}).set(c+5,b,{bg:TINT,c:SOFT,h:'right'}));
  const both=(a,b,r)=>['AED','USD'].map((m,n)=>'SUMIFS('+a+r+':'+b+r+','+a+'$5:'+b+'$5,"'+m+'")'+(n?'*'+RATE:'')).join('+');
  list.forEach((k,n)=>{const r=R0+n,c=k==now?{bg:TINT}:{};G.set('A'+r,MONTHS(k),{un:1,b:1,n:MY,h:'left',in:1,...c});
-  for(const i of[...ins,...outs])G.set(col[i[0]]+r,get(k,i[0])??null,{...yel,b:0,n:N2(get(k,i[0]))});
+  for(const i of[...ins,...outs])G.set(col[i[0]]+r,mineOf(k,i[0])??null,{...yel,b:0,n:N2(mineOf(k,i[0]))});
   G.set(INC+r,F(both(I1,I2,r)),{...cell,...c}).set(PAID+r,F(both(O1,O2,r)),{...cell,...c}).set(SAV+r,F(INC+r+'-'+PAID+r),{...cell,b:1,...c}).set(PCT+r,F('IF('+INC+r+'>0,'+SAV+r+'/'+INC+r+',"")'),{un:1,n:P,h:'right',...c}).set(FUND+r,F('IF(AND('+INC+r+'=0,'+PAID+r+'=0),"",MAX(0,SUM('+SAV+'$'+R0+':'+SAV+r+')))'),{...cell,...c})});
  G.set('A'+TR,'Total',sumt);for(const i of[...ins,...outs])G.set(col[i[0]]+TR,F('SUM('+col[i[0]]+R0+':'+col[i[0]]+R1+')'),sum);for(const c of[INC,PAID,SAV])G.set(c+TR,F('SUM('+c+R0+':'+c+R1+')'),sum);G.set(PCT+TR,F('IF('+INC+TR+'>0,'+SAV+TR+'/'+INC+TR+',"")'),{...sum,n:P}).set(FUND+TR,F('MAX(0,'+SAV+TR+')'),sum);
  // ---- Plan
