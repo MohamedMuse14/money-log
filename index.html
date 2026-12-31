@@ -434,7 +434,7 @@ function raw(id,v){const m=db.months[cur]||(db.months[cur]={});if(v==null||v==='
 // every payment passes here first: not more than what is left of a loan, and not more than the income without saying where the money is from
 const cents=n=>Math.round(n*100)/100,amount=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
 // extra money is income too, so its own 10% is kept from it: add enough to cover the payment after that
-const grown=n=>Math.ceil(cents(n/(1-S('lock')/100)*100))/100,other=n=>[...(S('lock')<100?[['extra','Extra money I got','Adds '+amount(grown(n))+' AED to '+name(by('extra'))+(S('lock')?', and '+S('lock')+'% of it is kept':'')]]:[]),['loan','I borrowed it','Adds '+amount(n)+' AED, then you create the new loan']];
+const grown=n=>Math.ceil(cents(n/(1-S('lock')/100)*100))/100,other=n=>[...(S('lock')<100?[['extra','Extra money I got','Adds '+amount(grown(n))+' AED to '+name(by('extra'))+(S('lock')?', and '+S('lock')+'% of it is kept':'')]]:[]),['loan','I borrowed it','You create the new loan now. Without it, nothing is saved']];
 // the untouchable part leaves the income first, by itself; own: left to use from this month, all: with free savings of earlier months
 const keepOf=k=>(sums(k)[0]-borrowed(k))*S('lock')/100;
 const leftNow=()=>{const R=room(),x=Math.round(R.a)-Math.round(R.keep)-Math.round(sums(cur)[1]);return fmt(R.all<R.own-.005?R.all:Math.max(0,x))};
@@ -461,8 +461,12 @@ async function pay(i,v){const id=i[0],was=get(cur,id)||0;v=v===null?null:cents(v
   :{title:a?'This is more than you can use':'No income typed yet',text:(a?'Income in '+nice(cur)+': '+fmt(a)+' AED.'+(R.keep>=1?' '+fmt(R.keep)+' AED of it goes to your untouchable savings.':'')+' '+(now>=1?'You have '+fmt(now)+' AED left to use.':'Nothing is left to use.'):'You have not typed your income for '+nice(cur)+'.')+' Where do '+(now>=1?'the other ':'these ')+amount(part)+' AED come from?',choices:[
    ...(a?[]:[['later','My salary comes later','I will type it when I get it']]),
    ['fund','My free savings from earlier months',enough?'Uses '+amount(part)+' of '+fmt(left)+' AED. Earlier months do not change':left>=1?'Not enough: only '+fmt(left)+' AED is free to use':'Nothing is free to use from earlier months',!enough],...(enough?[]:other(part))]});
-  if(!src)return false;if(src=='extra'||src=='loan')put('extra',(get(cur,'extra')||0)+(src=='extra'?grown(part):part));else raw('src',src)}
- const ok=put(id,v);if(ok&&src=='loan'){draw();editPay(null,'loan');$('eleft').value=String(part);made=cur+'|'+part+'|'+id}return ok}
+  if(!src)return false;
+  // borrowed: the money and the payment are written only when the new loan is really saved
+  if(src=='loan'){if(!await borrow(part,id)){await ask({title:'Nothing was saved',text:'The loan was not created, so no money was added and the payment of '+name(i)+' stays as it was.',ok:'OK'});return false}}
+  else if(src=='extra')put('extra',(get(cur,'extra')||0)+grown(part));else raw('src',src)}
+ return put(id,v)}
+let lend=null;function borrow(part,id){return new Promise(res=>{editPay(null,'loan');$('et').textContent='New loan of '+amount(part)+' AED';$('eleft').value=String(part);$('ekind').disabled=true;made=cur+'|'+part+'|'+id;lend={res,part,ok:false}})}
 // a typed amount waits here until Save (or Enter) is pressed; the button next to the box turns into Save
 const drafts={};
 function field(e,btn,key,saved,save,idle){const dirty=()=>key() in drafts,look=()=>{const d=dirty();e.classList.toggle('long',e.value.length>6);e.classList.toggle('longer',e.value.length>8);e.classList.toggle('new',d);btn.classList.toggle('save',d);if(idle){btn.textContent=d?'Save':'+';btn.setAttribute('aria-label',(d?'Save ':'Add to ')+idle())}else btn.hidden=!d};
@@ -523,10 +527,11 @@ function draw(){
  $('savedCard').classList.toggle('bad',s<0);$('savedLabel').textContent=s<0?source()=='lock'?'Paid more than income':source()=='fund'?'Used from earlier savings':source()=='later'?'Paid before your salary':'Paid more than income':'Saved this month';
  $('saved').textContent=fmt(Math.abs(s))+' AED';$('bar').style.width=(g>0?Math.max(0,Math.min(1,s/g))*100:0)+'%';
  $('target').textContent=a?(s>=g?S('target')+'% target reached!':'Target '+S('target')+'%: '+fmt(g)+' AED ('+fmt(g-s)+' to go)'):'Type your salary to see your target';
- drawOwe();setTimeout(fit);
+ drawOwe();
  const line=(x,y)=>{const d=el('div',null,'tot');d.append(el('span',x),el('strong',y));return d};
  const Z=parts();fund.replaceChildren(line(s<0?'Taken out this month':'Added this month',fmt(Math.abs(s))+' AED'),line(then()?'In the fund'+then():'In the fund now',fmt(Z.f)+' AED'),line('Goal',fmt(S('goal'))+' AED'),...(S('lock')?[line('Untouchable',fmt(Z.lock)+' AED'),line('Free to use',fmt(Z.free)+' AED'),...(Z.back>=1?[line('To put back',fmt(Z.back)+' AED')]:[])]:[]),el('small','What you save goes in by itself. What you spend above your income comes out.'+(S('lock')?' '+S('lock')+'% of your own income goes to the untouchable part first, and cannot be used.':'')));
  $('last').textContent=db.backup?'Last backup: '+new Date(db.backup).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'No backup yet';
+ fit();
 }
 // lines of the summary; my family is one line
 const by=id=>ITEMS.find(i=>i[0]==id);let LINES=[];const gone=l=>l.every(off);
@@ -714,10 +719,11 @@ $('eform').onsubmit=async e=>{e.preventDefault();const bad=x=>{$('eerr').textCon
  if(!i&&Object.keys(db.own).filter(custom).length>=20)return bad('You already have 20 of your own payments. Remove one first.');
  if(loan&&!i&&!left)return bad('Type how much is left to pay.');
  if(loan&&i&&db.owe[i[0]]>0&&left===null)return bad('Type how much is left to pay.');
+ if(!i&&lend&&cents(left*($('ecur').value=='USD'?S('rate'):1))<lend.part-1)return bad('You borrowed '+amount(lend.part)+' AED, so the loan cannot be less than that.');
  const less=loan&&i&&db.owe[i[0]]>0&&$('eleft').value!==$('eleft').old?cents(leftOf(i)-left):0;let how='';
  if(less>.004){const L=locked();how=await ask({title:'How did it go down by '+amount(less)+' '+i[2]+'?',text:name(i)+' has '+amount(leftOf(i))+' '+i[2]+' left. A loan goes down only when you pay it.',choices:[['paid','I paid '+amount(less)+' '+i[2]+' in '+nice(cur),L?nice(cur)+' is locked. Open this month, or unlock it in the Log':'It is written in the Log and taken from the money of this month',L],['fix','The old amount was wrong',left?'Only corrects the loan. No payment is written':'Not for 0. If this loan was a mistake, press Remove',!left]]});if(!how)return}
  const id=i?i[0]:'x'+[...crypto.getRandomValues(new Uint8Array(8))].map(b=>(b%36).toString(36)).join('');
- if(!i&&made&&$('ekind').value=='loan')db.from[id]=made;
+ if(!i&&lend){db.from[id]=made;addExtra(cur,lend.part);lend.ok=true}
  if(!i)db.born[id]=cur;else fixBorn(id);
  if(!i||custom(id))db.own[id]=(i&&$('ecur').disabled?i[2]:$('ecur').value)+'|'+$('ekind').value;
  if(custom(id)||n!==i[1])db.names[id]=n;else delete db.names[id];
@@ -725,6 +731,7 @@ $('eform').onsubmit=async e=>{e.preventDefault();const bad=x=>{$('eerr').textCon
  if(!$('elimbox').hidden){if(lim)db.lim[id]=lim;else delete db.lim[id]}
  $('edit').close();if(store())say(i?'Saved':n+' is added');fill();draw();
  if(how=='paid'){const x=by(id);if(await pay(x,cents((get(cur,id)||0)+less))){if(!doneAll(x))say('Payment of '+amount(less)+' '+x[2]+' is written in '+nice(cur))}else say('No payment was written. The loan stays the same');fill();draw()}};
+$('edit').addEventListener('close',()=>{const l=lend;lend=null;made='';if(l)l.res(l.ok)});
 $('ecancel').onclick=$('eback').onclick=()=>$('edit').close();
 $('eoff').onclick=async()=>{const i=editing,id=i[0],used=usedIn(id),o=origin(id),take=o&&!o.out?Math.min(o.n,get(o.k,'extra')||0):0,P=isLoan(id)?Object.keys(db.months).filter(k=>get(k,id)>0).sort():[],T=[];$('edit').close();
  if(o){const[a,b]=sums(o.k),v=cents(a-take-b);T.push('You borrowed '+amount(o.n)+' AED in '+nice(o.k)+(o.i?' and used it for: '+name(o.i):'')+'.');
@@ -935,7 +942,7 @@ $('syncNow').onclick=async()=>{state='Updating...';showSync();await sync()};
 $('disconnect').onclick=async()=>{if(!await ask({title:'Disconnect this device?',text:'Your numbers stay on this device, but it stops updating with the other one.',ok:'Disconnect'}))return;gkey=null;localStorage.removeItem(KK);state='';showSync()};
 addEventListener('online',sync);addEventListener('offline',()=>{if(gkey)sync()});setInterval(()=>{if(!document.hidden)sync()},20000);
 addEventListener('storage',e=>{if(e.key==KEY&&e.newValue){try{Object.assign(db,JSON.parse(e.newValue));snap=flat();redraw()}catch(x){}}});
-function ask(o){return new Promise(res=>{const d=$('dlg');$('dt').textContent=o.title;$('dp').textContent=o.text;$('dok').textContent=o.ok;$('di').hidden=!o.input;$('dok').hidden=!!o.choices;$('dc').replaceChildren(...(o.choices||[]).map(([v,a,b,no])=>{const x=el('button',a);x.value=v;x.disabled=!!no;x.append(el('small',b));return x}));$('da').hidden=!o.area;$('di').value=o.input?o.value||'':'';$('di').type=o.pin?'password':'text';$('di').inputMode=o.words?'text':o.pin?'numeric':'decimal';$('di').maxLength=o.words?60:o.pin?6:20;$('di').style.textAlign=o.words?'left':'';$('da').value=o.area?o.value||'':'';d.returnValue='no';d.onclose=()=>res(d.returnValue=='ok'?(o.input?$('di').value:o.area?$('da').value:true):o.choices&&d.returnValue!='no'&&d.returnValue?d.returnValue:null);d.showModal();if(o.input)$('di').focus();else if(!o.area){$('dt').focus();}})}
+function ask(o){return new Promise(res=>{const d=$('dlg');$('dt').textContent=o.title;$('dp').textContent=o.text;$('dok').textContent=o.ok;$('di').hidden=!o.input;$('dok').hidden=!!o.choices;$('dlg').querySelector('button[value=no]').hidden=o.ok=='OK';$('dc').replaceChildren(...(o.choices||[]).map(([v,a,b,no])=>{const x=el('button',a);x.value=v;x.disabled=!!no;x.append(el('small',b));return x}));$('da').hidden=!o.area;$('di').value=o.input?o.value||'':'';$('di').type=o.pin?'password':'text';$('di').inputMode=o.words?'text':o.pin?'numeric':'decimal';$('di').maxLength=o.words?60:o.pin?6:20;$('di').style.textAlign=o.words?'left':'';$('da').value=o.area?o.value||'':'';d.returnValue='no';d.onclose=()=>res(d.returnValue=='ok'?(o.input?$('di').value:o.area?$('da').value:true):o.choices&&d.returnValue!='no'&&d.returnValue?d.returnValue:null);d.showModal();if(o.input)$('di').focus();else if(!o.area){$('dt').focus();}})}
 $('di').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('dlg').close('ok')}};
 function move(n){if(document.activeElement)document.activeElement.blur();const d=new Date(cur+'-15T12:00');d.setMonth(d.getMonth()+n*(tab=='year'?12:1));cur=ym(d);draw();scrollTo(0,0)}
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
