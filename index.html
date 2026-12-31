@@ -157,10 +157,6 @@ dialog{width:480px;padding:24px}
 @media (max-width:339px){#g-out{grid-template-columns:minmax(0,1fr)}}
 @media (min-width:1250px){#g-out{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#g-out>.row{padding:12px}}
 @media (min-width:1700px){#g-out{grid-template-columns:repeat(4,minmax(0,1fr))}}
-#remind{border:1px solid var(--edge);background:var(--in)}#remind.late{border-color:var(--bad);background:var(--badbg)}#remind.calm{background:none;border:0;box-shadow:none;padding:0}#remind h2{margin:0}#remind .must+h2{margin-top:16px}#remind p{margin:4px 0 6px}#remind.late h2{color:var(--bad)}
-.must{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.must span{overflow-wrap:anywhere}.must small{display:block}.must button{min-height:44px;min-width:62px;width:auto;margin:0;padding:6px 12px;font-size:16px}#remind .again{width:100%;font-weight:400;font-size:15px;color:var(--soft)}
-#g-out .row.due{border-color:var(--bad)}#g-out .row.due label::after{content:'Must pay';display:inline-block;margin-left:4px;font-size:13px;font-weight:600;color:var(--bad)}
-#eform #emustbox{display:flex;gap:12px;align-items:center;margin:12px 0 4px;min-height:44px}#eform #emustbox[hidden]{display:none}#eform #emust{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--blue)}#emustbox small{display:block}
 @media (min-width:1000px){#t-home{grid-template-rows:repeat(6,auto) 1fr}#hero{grid-row:1/8}}
 .row>button.save,#g-out .row>button.save{background:var(--blue);color:#fff;border-color:var(--blue);font-size:15px;font-weight:600}input.new,input.new:focus{border-color:var(--blue);background:var(--card);box-shadow:inset 0 0 0 1px var(--blue)}.sv{display:flex;gap:8px}.sv input{flex:1;min-width:0}.sv button{width:auto;margin:0;flex:none;min-width:76px}
 #dp{white-space:pre-line}
@@ -215,11 +211,19 @@ body.fit{padding-bottom:0!important;overflow:hidden}body.fit main{padding-bottom
 #g-out{gap:8px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}#g-out>h2{margin:0!important}#g-out>#lq{min-height:34px;height:34px;width:calc(50% - 130px);grid-row:2}#g-out>#chips{margin:0 0 0 104px;grid-row:2;justify-self:start;align-self:center;gap:5px;width:calc(50% + 14px)}#chips button{min-height:32px;padding:2px 6px;font-size:13.5px;white-space:nowrap}#payBtns button{min-height:38px;padding:4px 10px;font-size:15px}
 #t-log #g-out>.row{padding:7px 9px;grid-template-columns:minmax(0,1fr) 34px auto;grid-template-rows:1fr auto;gap:4px 5px;position:relative}#g-out .row label{font-size:14px;padding-right:22px}#g-out .row>button{width:34px}#t-log #g-out .row .amt{font-size:16px;padding-left:3px;padding-right:6px}
 #g-out .sub{display:contents!important}#t-log #g-out .sub .tick{min-width:0;width:34px;min-height:34px;height:34px;padding:0;font-size:0;align-self:center}#g-out .sub .tick::before{content:'✓';font-size:17px;font-weight:700;color:var(--soft);opacity:.55}#g-out .sub .tick[aria-pressed=true]::before{color:var(--good);opacity:1}#t-log .row>button{line-height:1;padding:0 2px!important;display:grid;place-items:center}#g-out .row>button.save{width:auto;padding:4px 7px;font-size:13px}
-#g-out .sub .note:not(.has){position:absolute;top:3px;right:3px;width:26px;min-height:26px;height:26px;padding:0;font-size:0}#g-out .sub .note:not(.has)::before{content:'✎';font-size:15px}#g-out .sub .note.has{grid-column:1/-1;min-height:20px;height:20px;padding:0 2px;font-size:12.5px;line-height:18px}#g-out .row.due label::after{font-size:11.5px}}
+#g-out .sub .note:not(.has){position:absolute;top:3px;right:3px;width:26px;min-height:26px;height:26px;padding:0;font-size:0}#g-out .sub .note:not(.has)::before{content:'✎';font-size:15px}#g-out .sub .note.has{grid-column:1/-1;min-height:20px;height:20px;padding:0 2px;font-size:12.5px;line-height:18px}}
 @media (min-width:1200px) and (max-width:1330px) and (min-height:560px){#t-log{grid-template-columns:214px minmax(0,1fr) 218px;gap:10px}#t-log #g-out>.row{column-gap:3px;padding-left:6px;padding-right:6px;grid-template-columns:minmax(0,1fr) 28px 30px}#t-log #g-out .row>button:not(.save){width:28px}#t-log #g-out .sub .tick{width:30px}#t-log #g-out .row .amt{font-size:15px;padding-right:4px}#t-log .card{padding:12px}#t-log .tot{font-size:14px;gap:6px}}
 @media (min-width:1200px) and (min-height:560px) and (max-height:700px){#g-fund small{display:none}#t-log>.side{gap:8px}#t-log .card{padding-top:9px;padding-bottom:9px}#t-log .tot{padding:1.5px 0}#t-log .amt,#t-log .row>button{min-height:33px;height:33px}#t-log #g-out .sub .tick{min-height:32px;height:32px}#g-out{gap:6px!important}#t-log #g-out>.row{padding:4px 8px}#g-out .row label{font-size:13.5px;line-height:1.2}#g-in .row{padding:3px 0}.side .saved b{font-size:25px}.side .saved span{font-size:14px}.side .bar{margin:5px 0}#clearCard button,#payBtns button{min-height:34px;padding:3px 8px}}
 @media (min-width:1200px) and (min-height:560px){#t-log #g-out .row .amt.long{font-size:13.5px;letter-spacing:-.03em;padding-left:1px;padding-right:4px}#t-log #g-out .row .amt.longer{font-size:11px;letter-spacing:-.05em}}
-@media (min-width:1700px) and (min-height:560px){#g-out{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+/* filter, search and the small buttons of the log: clear edges, the chosen one is solid */
+#chips button{border:1.5px solid color-mix(in srgb,var(--ink) 38%,var(--card));color:var(--ink);background:var(--card);font-weight:600}#chips button[aria-pressed=true]{background:var(--blue)!important;border-color:var(--blue);color:#fff!important;font-weight:700}
+#lq{border:1.5px solid color-mix(in srgb,var(--ink) 38%,var(--card));color:var(--ink)}#lq::placeholder{color:var(--soft);opacity:1}
+#t-log .row>button:not(.save){border:1.5px solid var(--blue);font-weight:600}#t-log .sub .tick{border:1.5px solid color-mix(in srgb,var(--ink) 38%,var(--card));color:var(--ink);font-weight:600}#t-log .sub .tick[aria-pressed=true]{border-color:var(--good);color:var(--good)}#payBtns #editPays{border:1.5px solid var(--blue)}#t-log .sub .note{color:var(--ink)}#t-log #g-out .sub .tick::before{opacity:.8}
+/* Log on a PC: the three columns end on the same line; boxes and lines share the free space */
+@media (min-width:1200px) and (min-height:560px){#logL>#tots,#logL>#due,#logR>#g-fund{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-evenly}#logL>.card,#logR>.card{flex-shrink:0}#tots .tot,#due .tot,#g-fund .tot{align-items:baseline}#g-fund>div{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+#t-log>#g-out{grid-template-rows:auto auto;grid-auto-rows:minmax(min-content,1fr)}#g-out>#lnone{align-self:start}#t-log #g-out>.row{align-content:space-evenly;grid-template-rows:auto auto}
+#t-log #g-out .row label{font-size:var(--lf,14px)}#t-log #g-out .row .amt,#t-log #g-out .row>button{height:var(--ih,36px);min-height:0}#t-log #g-out .row .amt{font-size:var(--if,16px)}#t-log>#g-out.some{grid-auto-rows:min-content;align-content:start}}
+@media (min-width:1331px) and (min-height:560px){#t-log #g-out>.row{grid-template-columns:minmax(0,1fr) auto auto}#t-log #g-out .row>button:not(.save){width:var(--bw,34px)}#t-log #g-out .sub .tick{width:var(--bw,34px);height:var(--bw,34px);min-height:0}}
 </style>
 <script>
 // day or night: 'day', 'night', or nothing = the same as the phone. Runs before the page is drawn, so there is no flash
@@ -236,7 +240,6 @@ function paintLook(){for(const x of DARK)x.media.mediaText=look=='night'?'all':l
 <section id="t-home">
 <div class="card" id="hero"></div>
 <button class="main" id="addBtn" data-go="log">+ Add income or payment</button>
-<div class="card" id="remind" role="region" aria-label="Must pay" hidden></div>
 <div class="card" id="dueHome" hidden></div>
 <p id="syncHome" style="text-align:center" hidden></p>
 <h2 class="sec">This month (AED)</h2>
@@ -317,7 +320,6 @@ function paintLook(){for(const x of DARK)x.media.mediaText=look=='night'?'all':l
 <div id="ecurbox"><label for="ecur">Money</label><select id="ecur"><option value="AED">AED (dirham)</option><option value="USD">USD (dollar)</option></select></div>
 <div id="eowe"><label for="eleft">Left to pay now</label><input class="amt" id="eleft" inputmode="decimal" autocomplete="off" placeholder="0"></div>
 <div id="elimbox"><label for="elim" id="elimt"></label><input class="amt" id="elim" inputmode="decimal" autocomplete="off" placeholder="0"></div>
-<label id="emustbox"><input type="checkbox" id="emust"><span>Must pay every month<small>Reminds you on Home until it is paid</small></span></label>
 <p id="eerr" role="alert" class="neg"></p>
 <div class="btns"><button type="button" id="ecancel">Cancel</button><button class="main" id="esave">Save</button></div><button type="button" class="red" id="eoff" style="margin-top:12px"></button></form></dialog>
 <dialog id="dlg"><form method="dialog"><h2 id="dt" tabindex="-1" style="outline:0;margin:0 0 6px;font-size:19px"></h2><p id="dp"></p><div id="dc" class="btns"></div><input id="di" class="amt" inputmode="decimal" autocomplete="off" aria-labelledby="dt"><textarea id="da" rows="6" aria-labelledby="dt"></textarea><div class="btns"><button value="no" formnovalidate>Cancel</button><button class="main" id="dok" value="ok"></button></div></form></dialog>
@@ -420,7 +422,6 @@ function draw(){
  for(const i of ITEMS){const e=$('a-'+i[0]),r=e.parentNode,v=get(cur,i[0]);FIELD[i[0]].paint();e.disabled=L;r.querySelector('button').disabled=L;r.querySelector('button').style.visibility=L?'hidden':'';r.querySelector('span').textContent=name(i);r.hidden=(off(i[0])||done(i))&&v==null&&!get(cur,'n_'+i[0])}
  drawTabs();
  for(const i of ITEMS)if(i[3]=='out'){const[x,y]=$('a-'+i[0]).parentNode.querySelector('.sub').children,p=!!get(cur,'p_'+i[0]),n=get(cur,'n_'+i[0]);x.textContent=p?'✓ Paid':'Paid?';x.setAttribute('aria-pressed',p);x.title=p?'Paid':'Press when it is paid';x.setAttribute('aria-label',name(i)+(p?': paid':': mark as paid'));y.textContent=n||'+ Note';y.classList.toggle('has',!!n);y.title=n||'Add a note';y.setAttribute('aria-label',(n?'Note: '+n+'. Change note for ':'Add a note for ')+name(i));x.disabled=y.disabled=L;y.hidden=L&&!n;x.hidden=L&&!p}
- const U=cur>ym(new Date())?[]:unpaid(cur).filter(x=>!get(cur,'s_'+x.i[0])).map(x=>x.i[0]);for(const i of ITEMS)if(i[3]=='out')$('a-'+i[0]).parentNode.classList.toggle('due',U.includes(i[0]));
  drawDue();filterLog();
  const[a,b]=sums(cur),s=Math.round(a)-Math.round(b),g=Math.round(a*S('target')/100);
  $('inc').textContent=fmt(a)+' AED';$('bor').parentNode.hidden=!borrowed(cur);$('bor').textContent=fmt(borrowed(cur))+' AED';$('paid').textContent=fmt(b)+' AED';const kp=keepOf(cur);$('kept').parentNode.hidden=!(kp>=.5);$('keptL').textContent='Untouchable ('+S('lock')+'%)';$('kept').textContent='−'+fmt(kp)+' AED';$('canuse').parentNode.hidden=!a;$('canuse').textContent=leftNow()+' AED';
@@ -435,7 +436,6 @@ function draw(){
 // lines of the summary; my family is one line
 const by=id=>ITEMS.find(i=>i[0]==id);let LINES=[];const gone=l=>l.every(off);
 const pre=i=>name(i).split(':')[0].trim(),lname=l=>l.length>1?pre(by(l[0])):name(by(l[0]));
-const isMust=id=>(db.must[id]??(['fwife','rent','mbills','mmed'].includes(id)?1:0))==1;
 // why a loan was made: 'month|AED added to extra income|payment it was used for', and '|x' once the loan is removed and the money taken out again
 const FROM=/^(\d{4}-(?:0[1-9]|1[0-2]))\|(\d+(?:\.\d+)?)\|([a-z0-9]+)(\|x)?$/,origin=id=>{const m=FROM.exec(db.from[id]||'');return m&&{k:m[1],n:+m[2],i:by(m[3]),out:!!m[4]}},why=id=>{const o=origin(id);return o?'borrowed in '+nice(o.k)+(o.i?' for '+name(o.i):''):''};
 // borrowed money sits in Extra income of its month, but it is not income of your own
@@ -484,7 +484,7 @@ function drawTabs(){
   for(let n=1;n<13;n++){const k=y+'-'+String(n).padStart(2,'0'),[i,o]=sums(k);a+=i;b+=o;const go=el('button',new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short'}));go.setAttribute('aria-label','Open '+nice(k));go.onclick=()=>{cur=k;show('log')};R.push(i||o?[go,i,o,Math.round(i)-Math.round(o),i?Math.round((i-o)/i*100)+'%':'–']:[go,'–','–','–','–'])}
   $('yeart').textContent='All of '+y+' (AED)';const T=table(['Month','Income','Paid','Saved','Saved %'],[...R,['Total',a,b,a-b,a?Math.round((a-b)/a*100)+'%':'']],1);
   if(ym(new Date()).startsWith(y))T.tBodies[0].rows[new Date().getMonth()].className='now';$('year').replaceChildren(T);drawYear(y,a,b)}
- if(tab=='home'){drawPaid();drawLoanHome();drawRemind()}if(tab=='find')drawFind();
+ if(tab=='home'){drawPaid();drawLoanHome()}if(tab=='find')drawFind();
  if(tab=='pay')drawPay();if(tab=='loans')drawDone();
  if(tab=='loans')$('loans').replaceChildren(...DEBTS.filter(i=>db.owe[i[0]]>0&&!done(i)).map(i=>{const st=db.owe[i[0]],P=Object.keys(db.months).sort().filter(k=>get(k,i[0])>0);let left=st;const rows=P.map(k=>{const v=get(k,i[0]);left=Math.max(0,left-v);return[new Date(k+'-15T12:00').toLocaleDateString('en-US',{month:'short',year:'numeric'}),v,left]});
   const c=el('div',null,'card');c.append(el('h2',label(i)+' ('+i[2]+')'),ring([[st-left,'--c2'],[left,'--c1']],fmt(left),'Left ('+i[2]+')','Paid '+fmt(st-left)+' of '+fmt(st)),el('p','Paid '+fmt(st-left)+' of '+fmt(st)+' '+i[2]+' ('+Math.floor((st-left)/st*100)+'%)'));const y=why(i[0]);if(y)c.append(el('p',y[0].toUpperCase()+y.slice(1)));
@@ -520,6 +520,7 @@ function drawYear(y,a,b){const K=Object.keys(db.months).filter(k=>k.startsWith(y
 // Summary (everywhere) and Log (on a PC) take exactly one screen; if the screen is really too small, only the inside of a card scrolls
 function fit(){const wide=innerWidth>=1200,on=tab=='sum'&&innerHeight>=520||tab=='log'&&wide&&innerHeight>=560,b=document.body;b.classList.toggle('fit',on);for(const x of['log','sum'])$('t-'+x).style.height='';if(!on)return;const e=$('t-'+tab),nav=innerWidth<1000?$('tabs').offsetHeight+10:20;
  e.style.height=Math.floor(innerHeight-$('t-'+tab).getBoundingClientRect().top-scrollY-nav)+'px';
+ if(tab=='log'&&!$('g-out').classList.contains('some')){const G=$('g-out'),n=getComputedStyle(G).gridTemplateColumns.split(' ').length,q=Math.ceil([...G.querySelectorAll('.row')].filter(x=>!x.hidden).length/n)||1,th=(G.clientHeight-118)/q-8,at=(a,b)=>Math.max(a,Math.min(b,th*.36+(a-28)))+'px';G.style.setProperty('--ih',at(33,52));G.style.setProperty('--bw',Math.max(33,Math.min(G.clientWidth/n<215?38:44,th*.3))+'px');G.style.setProperty('--lf',Math.max(13.5,Math.min(17,th*.13+2.5))+'px');G.style.setProperty('--if',Math.max(15,Math.min(n>3||innerWidth<1330?17:20,th*.14+3))+'px')}
  if(tab=='sum'){const T=$('limits').querySelector('table');if(T){const h=$('limits').clientHeight/(T.rows.length),one=innerWidth>=700;T.style.setProperty('--fs',Math.max(11,Math.min(one?17:15,h/(one?2:2.5)))+'px')}}}
 addEventListener('resize',fit);
 // each page is a step in the browser, so the phone's own back button works too
@@ -530,17 +531,6 @@ for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>depth>0?hi
 function hit(k,i,month){const v=get(k,i[0])||0,n=get(k,'n_'+i[0]),b=el('button',null,'hit'),l=el('span'),r=el('span',null,'r');l.append(el('b',name(i)));const sub=[month?nice(k):'',n||''].filter(x=>x).join(', ');if(sub)l.append(el('small',sub));r.append(el('b',fmt(v*(i[2]=='USD'?S('rate'):1))+' AED'));if(i[2]=='USD')r.append(el('small',v.toLocaleString('en-US')+' USD'));b.append(l,r);
  b.onclick=()=>openAt(k,i[0]);return b}
 function openAt(k,id){cur=k;show('log');const e=$('a-'+id);if(e){const w=e.parentNode;w.scrollIntoView({block:'center'});w.classList.add('flash');setTimeout(()=>w.classList.remove('flash'),1600)}}
-// must-pay payments that are not paid yet: this real month, and the month before if it was used
-function unpaid(k){return ITEMS.filter(i=>i[3]=='out'&&isMust(i[0])&&!off(i[0])&&!done(i)&&!get(k,'p_'+i[0])).map(i=>{const v=get(k,i[0])||0,line=LINES.find(l=>l[0]==i[0]),lim=db.lim[i[0]]||0,left=lim&&line?lim*(i[2]=='USD'?S('rate'):1)-aed(k,line):0;return{i,v,left,due:lim&&line?Math.round(left)>0:!v}}).filter(x=>x.due)}
-function drawRemind(){const B=$('remind'),d=new Date(),now=ym(d),was=shift(now,-1),used=k=>ITEMS.some(i=>get(k,i[0])>0),end=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate(),skip=k=>x=>!get(k,'s_'+x.i[0]);
- const mon=k=>nice(k).split(' ')[0],all=unpaid(now),A=all.filter(skip(now)),P=used(was)?unpaid(was).filter(skip(was)):[],S0=all.filter(x=>!skip(now)(x)),out=[];B.hidden=cur!=now||!Object.keys(db.months).some(used)||!(A.length+P.length+S0.length);if(B.hidden)return;
- const row=(k,x)=>{const r=el('div',null,'must'),t=el('span'),a=el('button',k==now&&!x.v?'Pay':'Open'),b=el('button','Skip');t.append(el('b',name(x.i)),el('small',x.left>0?fmt(x.left)+' AED'+(x.v?' left':''):'Not paid yet'));a.className='main';a.setAttribute('aria-label',a.textContent+' '+name(x.i)+', '+mon(k));b.setAttribute('aria-label','Skip '+name(x.i)+', '+mon(k));
-  a.onclick=()=>k==now&&!x.v?tick(x.i):openAt(k,x.i[0]);
-  b.onclick=async()=>{if(!await ask({title:'Skip '+name(x.i)+'?',text:'No more reminder for '+nice(k)+'. Nothing is written as paid, and next month it reminds you again.',ok:'Skip'}))return;(db.months[k]||(db.months[k]={}))['s_'+x.i[0]]=1;if(store())say('Skipped for '+mon(k));draw()};r.append(t,a,b);return r};
- if(P.length)out.push(el('h2','Not paid in '+mon(was)),...P.map(x=>row(was,x)));
- if(A.length)out.push(el('h2','Must pay in '+mon(now)),el('p',end==0?'Today is the last day of the month.':end==1?'Only 1 day left in this month.':end<=6?'Only '+end+' days left in this month.':end+' days left in this month.'),...A.map(x=>row(now,x)));
- if(S0.length){const u=el('button','Skipped: '+S0.map(x=>name(x.i)).join(', ')+'. Remind me again','again');u.onclick=()=>{for(const x of S0)delete db.months[now]['s_'+x.i[0]];if(store())say('Reminder is back');draw()};out.push(u)}
- B.classList.toggle('late',P.length>0||A.length>0&&end<=6);B.classList.toggle('calm',!A.length&&!P.length);B.replaceChildren(...out)}
 // money borrowed in this month, and what it was for
 function drawLoanHome(){const L=loansIn(cur),H=$('loanHome'),w=borrowed(cur);H.hidden=!L.length||!w;if(H.hidden)return;const top=el('div',null,'tot');top.append(el('h2','Borrowed in '+nice(cur)),el('strong',fmt(w)+' AED'));
  H.replaceChildren(top,...L.map(x=>{const i=by(x.id),b=el('button',null,'hit'),l=el('span'),q=el('span',null,'r');l.append(el('b',name(i)),el('small',[x.o.i?'used for '+name(x.o.i):'',fmt(leftOf(i))+' '+i[2]+' left to pay back'].filter(y=>y).join(', ')));q.append(el('b',fmt(x.o.n)+' AED'));b.append(l,q);b.onclick=()=>editPay(i);return b}))}
@@ -558,7 +548,7 @@ function drawFind(){const Y=[...new Set(Object.keys(db.months).filter(k=>Object.
 $('fq').oninput=$('fkind').onchange=$('fyear').onchange=()=>{more=60;drawFind()};
 // the list in the log: search by name, all, paid, or not paid yet
 let lf='';function filterLog(){const q=low($('lq').value);let n=0;for(const i of ITEMS)if(i[3]=='out'){const r=$('a-'+i[0]).parentNode,v=get(cur,i[0]),p=v>0||!!get(cur,'p_'+i[0]),gone=(off(i[0])||done(i))&&v==null&&!get(cur,'n_'+i[0]);r.hidden=gone||(lf=='paid'?!p:lf=='not'?p:false)||(!!q&&!low(name(i)+' '+(get(cur,'n_'+i[0])||'')).includes(q));if(!r.hidden)n++}
- $('lnone').hidden=n>0;for(const b of document.querySelectorAll('#chips button'))b.setAttribute('aria-pressed',b.dataset.f==lf)}
+ $('lnone').hidden=n>0;$('g-out').classList.toggle('some',!!lf||!!$('lq').value.trim());if(!lf)setTimeout(fit);for(const b of document.querySelectorAll('#chips button'))b.setAttribute('aria-pressed',b.dataset.f==lf)}
 $('lq').oninput=filterLog;for(const b of document.querySelectorAll('#chips button'))b.onclick=()=>{lf=b.dataset.f;filterLog()};
 function filterPay(){const q=low($('pq').value);let n=0;for(const d of document.querySelectorAll('#t-pay .pay')){d.hidden=!!q&&!low(d.querySelector('b').textContent).includes(q);if(!d.hidden)n++}$('pnone').hidden=n>0}
 $('pq').oninput=filterPay;
@@ -590,7 +580,7 @@ const leftOf=i=>Math.max(0,Math.round(((db.owe[i[0]]||0)-paidAll(i[0]))*100)/100
 const done=i=>isLoan(i[0])&&!off(i[0])&&db.owe[i[0]]>0&&leftOf(i)==0,ended=l=>done(by(l[0]))&&!aed(cur,l);
 function drawDone(){const D=DEBTS.filter(done);$('doneCard').hidden=!D.length;$('doneList').replaceChildren(...D.map(i=>{const P=Object.keys(db.months).filter(k=>get(k,i[0])>0).sort(),x=el('details'),h=el('summary'),t=el('span',label(i));h.append(t,el('small',(P.length?'Finished '+nice(P[P.length-1])+', ':'')+fmt(db.owe[i[0]])+' '+i[2]+' paid'));
   const e=el('button','Edit '+label(i));e.style.cssText='width:100%;margin:8px 0';e.onclick=()=>editPay(i);x.append(h,table(['Month','Paid'],[...P.map(k=>[nice(k),get(k,i[0])]),['Total',paidAll(i[0])]],1),e);return x}))}
-function drawPay(){const row=i=>{const id=i[0],d=el('div',null,'pay'),t=el('div'),b=el('button',off(id)?'Bring back':'Edit');t.append(el('b',name(i)),el('small',[i[2],i[3]=='in'?'income':isLoan(id)?'loan, '+fmt(leftOf(i))+' left':'payment',why(id),oneLim(id)&&db.lim[id]?fmt(db.lim[id])+' a month':'',i[3]=='out'&&isMust(id)?'must pay':''].filter(x=>x).join(', ')));b.setAttribute('aria-label',(off(id)?'Bring back ':'Edit ')+name(i));
+function drawPay(){const row=i=>{const id=i[0],d=el('div',null,'pay'),t=el('div'),b=el('button',off(id)?'Bring back':'Edit');t.append(el('b',name(i)),el('small',[i[2],i[3]=='in'?'income':isLoan(id)?'loan, '+fmt(leftOf(i))+' left':'payment',why(id),oneLim(id)&&db.lim[id]?fmt(db.lim[id])+' a month':''].filter(x=>x).join(', ')));b.setAttribute('aria-label',(off(id)?'Bring back ':'Edit ')+name(i));
   b.onclick=()=>{if(!off(id))return editPay(i);if(custom(id)){db.own[id]=db.own[id].replace('|off','');const o=origin(id);if(o&&o.out){addExtra(o.k,o.n);db.from[id]=db.from[id].slice(0,-2)}}else delete db.own[id];if(store())say(name(i)+' is back');fill();draw()};d.append(t,b);return d};
  const fin=ITEMS.filter(done),on=ITEMS.filter(i=>!off(i[0])&&!done(i)),out=ITEMS.filter(i=>off(i[0]));$('paylist').replaceChildren(...on.map(row));$('payfin').hidden=!fin.length;$('payfinlist').replaceChildren(...fin.map(row));$('payoff').hidden=!out.length;$('payofflist').replaceChildren(...out.map(row));filterPay()}
 let editing=null;
@@ -601,7 +591,7 @@ function editPay(i,kind){editing=i||null;made='';picked=!!kind;const id=i&&i[0],
  $('ekindbox').hidden=!mine;$('ecurbox').hidden=!mine;$('ecur').disabled=!!i&&(usedIn(id)||db.owe[id]>0||db.lim[id]>0);
  $('eleft').value=$('eleft').old=i&&db.owe[id]!=null?String(leftOf(i)):'';$('elim').value=i&&db.lim[id]!=null?String(db.lim[id]):'';
  $('elimbox').hidden=!!i&&!oneLim(id);$('elimt').textContent='Monthly budget'+(id=='rent'?' for '+lname(['rent','wbills']):'')+' (you can leave it empty)';
- $('emustbox').hidden=!!i&&i[3]=='in';$('emust').checked=!!i&&isMust(id);$('eoff').hidden=!i||FIXED.includes(id);$('eoff').textContent='Remove '+(i?name(i):'');$('eerr').textContent='';loanRow();if(i&&!mine)$('eowe').hidden=!loan;$('edit').showModal();if(!i)$('ename').focus()}
+ $('eoff').hidden=!i||FIXED.includes(id);$('eoff').textContent='Remove '+(i?name(i):'');$('eerr').textContent='';loanRow();if(i&&!mine)$('eowe').hidden=!loan;$('edit').showModal();if(!i)$('ename').focus()}
 let picked=false;$('ekind').onchange=()=>{picked=true;loanRow()};$('ename').oninput=()=>{if(!editing&&!picked){$('ekind').value=/loan/i.test($('ename').value)?'loan':'pay';loanRow()}};
 $('eform').onsubmit=e=>{e.preventDefault();const bad=x=>{$('eerr').textContent=x};const n=$('ename').value.trim().replace(/\s+/g,' '),loan=!$('eowe').hidden,left=num($('eleft').value),lim=num($('elim').value);
  if(!n)return bad('Type a name, for example: Car loan.');if(Number.isNaN(left)&&loan||Number.isNaN(lim))return bad('Amounts can have numbers only.');
@@ -614,7 +604,6 @@ $('eform').onsubmit=e=>{e.preventDefault();const bad=x=>{$('eerr').textContent=x
  if(custom(id)||n!==i[1])db.names[id]=n;else delete db.names[id];
  if(loan&&(!i||$('eleft').value!==$('eleft').old)){if(left===null)delete db.owe[id];else db.owe[id]=Math.round((left+paidAll(id))*100)/100}
  if(!$('elimbox').hidden){if(lim)db.lim[id]=lim;else delete db.lim[id]}
- if(!$('emustbox').hidden&&$('emust').checked!==isMust(id))db.must[id]=$('emust').checked?1:0;
  $('edit').close();if(store())say(i?'Saved':n+' is added');fill();draw()};
 $('ecancel').onclick=$('eback').onclick=()=>$('edit').close();
 $('eoff').onclick=async()=>{const i=editing,id=i[0],used=usedIn(id),o=origin(id),take=o&&!o.out?Math.min(o.n,get(o.k,'extra')||0):0,P=isLoan(id)?Object.keys(db.months).filter(k=>get(k,id)>0).sort():[],T=[];$('edit').close();
