@@ -214,7 +214,7 @@ body.fit{padding-bottom:0!important;overflow:hidden}body.fit main{padding-bottom
 #lq{border:1.5px solid color-mix(in srgb,var(--ink) 38%,var(--card));color:var(--ink)}#lq::placeholder{color:var(--soft);opacity:1}
 #t-log .row>button:not(.save){border:1.5px solid var(--blue);font-weight:600}#t-log .sub .tick{border:1.5px solid color-mix(in srgb,var(--ink) 38%,var(--card));color:var(--ink);font-weight:600}#t-log .sub .tick[aria-pressed=true]{border-color:var(--good);color:var(--good)}#payBtns #editPays{border:1.5px solid var(--blue)}#t-log .sub .note{color:var(--ink)}#t-log #g-out .sub .tick::before{opacity:.8}
 /* Log on a PC: the three columns end on the same line; boxes and lines share the free space */
-@media (min-width:1200px) and (min-height:560px){#logL>#tots,#logL>#due,#logR>#g-fund{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-evenly}#logL>.card,#logR>.card{flex-shrink:0}#tots .tot,#due .tot,#g-fund .tot{align-items:baseline}#g-fund>div{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+@media (min-width:1200px) and (min-height:560px){#logL>#tots,#logR>#g-fund{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-evenly}#logL>.card,#logR>.card{flex-shrink:0}#tots .tot,#g-fund .tot{align-items:baseline}#g-fund>div{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
 #t-log>#g-out{grid-template-rows:auto auto;grid-auto-rows:minmax(min-content,1fr)}#g-out>#lnone{align-self:start}#t-log #g-out>.row{align-content:space-evenly;grid-template-rows:auto auto}
 #t-log #g-out .row label{font-size:var(--lf,14px)}#t-log #g-out .row .amt,#t-log #g-out .row>button{height:var(--ih,36px);min-height:0}#t-log #g-out .row .amt{font-size:var(--if,16px)}#t-log>#g-out.some{grid-auto-rows:min-content;align-content:start}}
 @media (min-width:1331px) and (min-height:560px){#t-log #g-out>.row{grid-template-columns:minmax(0,1fr) auto auto}#t-log #g-out .row>button:not(.save){width:var(--bw,34px)}#t-log #g-out .sub .tick{width:var(--bw,34px);height:var(--bw,34px);min-height:0}}
@@ -292,6 +292,8 @@ header{padding:9px 28px}.nav{max-width:1300px;gap:6px;justify-content:flex-start
 /* press a number on Home to see how it is made */
 #kpis button.card{border:1px solid var(--line);font:inherit;text-align:left;align-items:flex-start;min-height:0;cursor:pointer;transition:border-color .12s,transform .08s,box-shadow .12s}#kpis button.card:active{transform:scale(.98);background:var(--tint)}#hero{cursor:pointer}#hero:focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}@media (hover:hover){#kpis button.card:hover{border-color:var(--blue);background:var(--card)!important;box-shadow:0 4px 16px #1d5bb826}#hero:hover{filter:brightness(1.08)}}
 #info .phead{margin:0}#info p{margin:6px 0 8px}#ifl{max-height:56vh;overflow:auto}#ifl h3{margin:14px 0 2px;font-size:13.5px;color:var(--soft)}#ifl p{font-size:14px;color:var(--soft)}.il{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:8px 2px;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:none;text-align:left;font-weight:400;min-height:42px}.il span{min-width:0;overflow-wrap:anywhere}.il b{display:block;font-weight:500;font-size:15.5px}.il small{display:block;font-size:13px;color:var(--soft);font-weight:400}.il strong{flex:none;font-size:15.5px;font-variant-numeric:tabular-nums}button.il strong::after{content:' ›';color:var(--blue);font-weight:700}#ifl>.il:first-child,#ifl h3+.il{border-top:0!important}.il.sum{border-top:2px solid var(--soft)!important}.il.sum b,.il.sum strong{font-weight:700;font-size:16.5px}#kpis .card>small:first-of-type::after{content:' ›';color:var(--blue);font-weight:700}@media (prefers-color-scheme:dark){#kpis .card>small:first-of-type::after,button.il strong::after{color:#8db9f5}}.il.bad strong{color:var(--bad)}
+#dueHome{width:100%;border:1px solid var(--line);text-align:left;font:inherit;cursor:pointer;min-height:0}#dueHome[hidden]{display:none}#dueHome .tot strong::after{content:' ›';color:var(--blue)}@media (prefers-color-scheme:dark){#dueHome .tot strong::after{color:#8db9f5}}
+@media (min-width:1200px) and (min-height:560px){#logL>#tots{justify-content:stretch;padding-top:4px!important;padding-bottom:4px!important}#logL>#tots .tot{flex:1;align-items:center;border-top:1px solid var(--line)}#logL>#tots .tot:first-child{border-top:0}#logL>#tots strong{font-size:16.5px}}
 </style>
 <script>
 // day or night: 'day', 'night', or nothing = the same as the phone. Runs before the page is drawn, so there is no flash
@@ -313,7 +315,7 @@ function paintLook(){for(const x of DARK)x.media.mediaText=look=='night'?'all':l
 <div class="side" id="homeM">
 <p id="syncHome" style="text-align:center" hidden></p>
 <div id="kpis"><div class="four" id="four1"></div><div class="four" id="four"></div></div>
-<div class="card" id="dueHome" hidden></div>
+<button class="card" id="dueHome" title="Press to see the list" hidden></button>
 <div class="card" id="loanHome" hidden></div>
 </div>
 <div class="side" id="homeR">
@@ -326,7 +328,6 @@ function paintLook(){for(const x of DARK)x.media.mediaText=look=='night'?'all':l
 <div class="card" id="lock" hidden><p id="locktext"></p><button id="unlock"></button></div>
 <div class="card saved" id="savedCard"><span id="savedLabel">Saved this month</span><b id="saved"></b><div class="bar" id="barbox"><i id="bar"></i></div><span id="target"></span></div>
 <div class="card" id="tots"><div class="tot"><span>Income</span><strong id="inc"></strong></div><div class="tot"><span>Borrowed</span><strong id="bor"></strong></div><div class="tot"><span id="keptL"></span><strong id="kept"></strong></div><div class="tot"><span>Paid</span><strong id="paid"></strong></div><div class="tot"><span>Left to use</span><strong id="canuse"></strong></div></div>
-<div class="card" id="due" hidden></div>
 </div>
 <div class="card" id="g-out"><div id="payBtns" role="group" aria-label="Payments and loans"><button id="newPay" class="main"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New payment or loan</button><button id="editPays"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Edit payments</button></div><h2>Money paid</h2><input type="search" id="lq" autocomplete="off" aria-label="Search the payments below" placeholder="Search"><div id="chips" role="group" aria-label="Show"><button data-f="">All</button><button data-f="paid">Paid</button><button data-f="not">Not paid</button></div><p id="lnone" hidden>Nothing to show here.</p></div>
 <div class="side" id="logR">
@@ -584,9 +585,9 @@ function ring(parts,big,small,desc){const N='http://www.w3.org/2000/svg',v=docum
  mk('text',{x:60,y:54,class:'s'},small);mk('text',{x:60,y:71},big);return v}
 const diff=(a,b)=>Math.round(Math.abs(a-b))?(a>b?'+':'−')+fmt(Math.abs(a-b)):'0';
 // what is still to pay: a monthly limit that is not ticked and not fully paid; emergencies and other have no fixed payment
-function dues(){return LINES.filter(l=>!gone(l)&&!later(l[0])&&!done(by(l[0]))&&db.lim[l[0]]>0&&l[0]!='emerg'&&l[0]!='other'&&!get(cur,'p_'+l[0])).map(l=>[lname(l),db.lim[l[0]]*(by(l[0])[2]=='USD'?S('rate'):1)-aed(cur,l)]).filter(x=>Math.round(x[1])>0)}
+function dues(){return LINES.filter(l=>!gone(l)&&!later(l[0])&&!done(by(l[0]))&&db.lim[l[0]]>0&&l[0]!='emerg'&&l[0]!='other'&&!get(cur,'p_'+l[0])).map(l=>[lname(l),db.lim[l[0]]*(by(l[0])[2]=='USD'?S('rate'):1)-aed(cur,l),l[0]]).filter(x=>Math.round(x[1])>0)}
 function drawDue(){const D=dues(),any=LINES.some(l=>!gone(l)&&!later(l[0])&&db.lim[l[0]]>0&&l[0]!='emerg'&&l[0]!='other')&&!locked(),t=D.reduce((n,x)=>n+x[1],0),line=(a,b)=>{const d=el('div',null,'tot');d.append(el('span',a),el('strong',b));return d};
- $('due').hidden=$('dueHome').hidden=!any;$('due').replaceChildren(el('h2','Still to pay this month'),...(D.length?[...D.map(x=>line(x[0],fmt(x[1])+' AED')),line('Total',fmt(t)+' AED')]:[el('p','Everything is paid ✓')]));
+ $('dueHome').hidden=!any;$('dueHome').onclick=()=>explain('due');
  $('dueHome').replaceChildren(D.length?line('Still to pay ('+D.length+')',fmt(t)+' AED'):line('Still to pay','Nothing ✓'))}
 const key=(c,x)=>{const s=el('span'),k=el('i',null,'k');k.style.background='var('+c+')';s.append(k,x);return s};
 function drawTabs(){
@@ -681,6 +682,7 @@ function explain(how){const L=$('ifl'),A=n=>{n=cents(n);return n.toLocaleString(
  if(how=='lock'){t='Untouchable';p=when+': '+S('lock')+'% of your own income of every month. Borrowed money does not count.';for(const k of M){const v=keepOf(k);if(v>0)line(mon(k),S('lock')+'% of '+fmt(sums(k)[0]-borrowed(k)),A(v),()=>{cur=k;show('log')})}if(Z.back>=.5)line('Not in the fund yet','more was paid than was free','− '+A(Z.back));total('Untouchable',A(Z.lock));go=['Change the %',()=>{setG='tgt';drawSet();show('more')}]}
  if(how=='free'){t='Free to use';p='What you can take from your savings.';line('Safety fund',when.toLowerCase(),A(Z.f),()=>explain('fund'));line('Untouchable','stays in the fund','− '+A(Z.lock),()=>explain('lock'));total('Free to use',A(Z.free))}
  if(how=='owe'){t='Loans left';p=when+': what you borrowed, minus what you paid back.';let n=0;for(const i of seen()){const o=db.owe[i[0]]||0,v=leftAt(i);if(!(o>0))continue;n+=v*R(i);line(name(i),amount(o)+' − '+amount(paidTo(i[0]))+' paid = '+amount(v)+' '+i[2],v?A(v*R(i)):'Finished',()=>show('loans'))}if(!L.children.length)L.append(el('p','No loans.'));total('Loans left',A(n));go=['Open Loans',()=>show('loans')]}
+ if(how=='due'){t='Still to pay in '+nice(cur);p='What is left of your monthly budgets.';const Q=dues();for(const[a,b,id]of Q)line(a,'',A(b),()=>openAt(cur,id));if(Q.length)total('Total',A(Q.reduce((n,x)=>n+x[1],0)));else L.append(el('p','Everything is paid ✓'));go=['Change budgets',()=>{setG='bud';drawSet();show('more')}]}
  if(how=='saved'){const q=inc-out,g=inc*S('target')/100;t=(q<0?'Overspent in ':'Saved in ')+nice(cur);p='Your income minus everything you paid.';line('Income','',A(inc),()=>explain('inc'));line('Paid','','− '+A(out),()=>explain('out'));total(q<0?'Overspent':'Saved',A(Math.abs(q)),q<0);if(inc){head('Your target');line(S('target')+'% of '+fmt(inc),'',A(g));line('You saved','',Math.round(q/inc*100)+'%');line(q>=g?'More than the target':'Still to go','',A(Math.abs(g-q)))}go=['Open Summary',()=>show('sum')]}
  $('ift').textContent=t;$('ifp').textContent=p;$('ifgo').textContent=go[0];$('ifgo').onclick=()=>{$('info').close();go[1]()};L.scrollTop=0;if(!$('info').open)$('info').showModal();$('ift').focus()}
 // money borrowed in this month, and what it was for
